@@ -38,7 +38,7 @@ const minutosEntre = (inicio, fim) => {
 
 /** Um treino feito (com hora de início e fim). `fuso` decide em que dia ele cai. */
 export function treinoDoHevy(w, modelos, fuso) {
-  const inicio = w?.start_time ?? null;
+  const inicio = Number.isFinite(new Date(w?.start_time ?? NaN).getTime()) ? w.start_time : null;
   return {
     id: String(w?.id ?? ''),
     titulo: String(w?.title ?? 'Treino').slice(0, 80),

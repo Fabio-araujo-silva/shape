@@ -314,3 +314,10 @@ test('no Postgres: o mesmo dia (comida, toque repetido, água, erro no meio da t
   assert.equal(h.dias[0].treinos.length, 8);
   assert.equal((await ok('GET', '/biblioteca')).recentes.length, 2);
 });
+
+test('treino de ontem no primeiro dia de uso: vale o primeiro peso que existir', async () => {
+  const { ok } = await montar(); // o peso foi registrado em 12/12
+  const d = await ok('POST', '/dia/2026-12-11/treinos', { modeloId: 'legs' });
+  assert.ok(d.doc.treinos[0].kcal > 150);
+  assert.equal(d.corpo.pesoKg, 103);
+});

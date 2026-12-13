@@ -42,7 +42,7 @@ export function rotasDoPerfil(r) {
   r.em('GET /metas/sugestao', async ({ consulta, repo, pessoa, agora }) => {
     const perfil = await lerPerfil(repo, pessoa);
     const hoje = hojeDe(perfil, agora);
-    const corpo = corpoNoDia(perfil, await lerMedidas(repo, pessoa, hoje), hoje);
+    const corpo = corpoNoDia(perfil, await lerMedidas(repo, pessoa), hoje);
     if (!corpo || corpo.idade == null) throw new Falha(400, 'Faltam peso, altura ou data de nascimento.', { erro: 'sem-corpo' });
     const ritmo = RITMOS.some((x) => x.id === consulta.ritmo) ? consulta.ritmo : perfil?.ritmo ?? 'manter';
     const passos = Number(consulta.passos) > 0 ? Math.min(100000, Math.round(Number(consulta.passos))) : perfil?.metas?.passos;
@@ -81,7 +81,7 @@ export function rotasDoPerfil(r) {
     const daSemana = somarVolumes(treinos.map((t) => t.volume));
     return {
       dia,
-      corpo: corpoNoDia(perfil, medidas.filter((m) => m.dia <= dia), dia),
+      corpo: corpoNoDia(perfil, medidas, dia),
       medidas,
       treinos,
       dia1: { volume: doDia, ativacoes: ativacoes(doDia, 5) },

@@ -147,7 +147,7 @@ export function rotasDoDia(r) {
   r.em('POST /dia/:dia/treinos', async (c) => {
     const { perfil, dia } = await ctxDoDia(c);
     const b = c.corpo;
-    const corpo = corpoNoDia(perfil, await lerMedidas(c.repo, c.pessoa, dia), dia);
+    const corpo = corpoNoDia(perfil, await lerMedidas(c.repo, c.pessoa), dia);
     if (!corpo) throw new Falha(400, 'Registre seu peso e sua altura pra calcular o gasto do treino.', { erro: 'sem-corpo' });
     const pesoKg = corpo.pesoKg;
     const duracao = b.duracaoMin == null ? null : Number(b.duracaoMin);
@@ -229,7 +229,7 @@ export function rotasDoDia(r) {
     const { de, ate } = c.consulta;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(de ?? '') || !/^\d{4}-\d{2}-\d{2}$/.test(ate ?? '') || de > ate) throw new Falha(400, 'Período inválido.');
     if (intervalo(de, ate).length > 400) throw new Falha(400, 'Período longo demais.');
-    const [perfil, docs, medidas] = await Promise.all([lerPerfil(c.repo, c.pessoa), c.repo.listar(c.pessoa.id, 'dia', { de, ate }), lerMedidas(c.repo, c.pessoa, ate)]);
+    const [perfil, docs, medidas] = await Promise.all([lerPerfil(c.repo, c.pessoa), c.repo.listar(c.pessoa.id, 'dia', { de, ate }), lerMedidas(c.repo, c.pessoa)]);
     const dias = docs
       .filter((d) => temRegistro(d.doc))
       .map(({ chave: dia, doc }) => {
@@ -249,6 +249,6 @@ export function rotasDoDia(r) {
           fechado: !!doc.fechado,
         };
       });
-    return { de, ate, dias, medidas: medidas.filter((m) => m.dia >= de), metas: perfil?.metas ?? {} };
+    return { de, ate, dias, medidas: medidas.filter((m) => m.dia >= de && m.dia <= ate), metas: perfil?.metas ?? {} };
   });
 }

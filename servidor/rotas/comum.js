@@ -25,7 +25,12 @@ export async function lerMedidas(repo, pessoa, ate = null) {
 /** Peso, BF, massa magra e idade da pessoa num dia (null se ainda não tem peso e altura). */
 export function corpoNoDia(perfil, medidas, dia) {
   const idade = perfil?.nascimento ? idadeEm(perfil.nascimento, dia) : null;
-  const c = composicao({ perfil, medidas, dia, idade });
+  let c = composicao({ perfil, medidas, dia, idade });
+  // dia anterior à primeira pesagem (marcar o treino de ontem no primeiro dia de uso): vale a primeira que existir
+  if (!c) {
+    const primeira = medidas.find((m) => m.pesoKg > 0);
+    if (primeira) c = composicao({ perfil, medidas: [primeira], dia: null, idade });
+  }
   return c ? { ...c, idade } : null;
 }
 
@@ -40,7 +45,7 @@ export function conferirDia(dia, perfil, agora) {
 export async function estadoDoDia({ repo, pessoa, dia, perfil, doc }) {
   perfil = perfil === undefined ? await lerPerfil(repo, pessoa) : perfil;
   doc = doc === undefined ? await repo.ler(pessoa.id, 'dia', dia) : doc;
-  const corpo = corpoNoDia(perfil, await lerMedidas(repo, pessoa, dia), dia);
+  const corpo = corpoNoDia(perfil, await lerMedidas(repo, pessoa), dia);
   const { idem: _, ...limpo } = doc ?? diaVazio();
   return { dia, doc: { ...diaVazio(), ...limpo }, resumo: resumoDoDia({ doc, perfil, corpo }), corpo };
 }
