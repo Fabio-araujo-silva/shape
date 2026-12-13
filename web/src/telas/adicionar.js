@@ -9,6 +9,7 @@ import { api } from '../api.js';
 import { avisar, avisarErro, comBotao } from '../avisos.js';
 import { $, gramas, html, lerNumero, num, pintar } from '../dom.js';
 import { fuso, loja, mudarDia } from '../estado.js';
+import { temDitado } from '../fala.js';
 import { abrirFolha, confirmar } from '../folha.js';
 import { icone } from '../icones.js';
 import { abrirAlimento, lancamentoDe, modeloDeAlimento, modeloDeLancamento, porcaoPadrao, textoDaPorcao } from './alimento.js';
@@ -95,7 +96,7 @@ export function abrirAdicionar({ refeicao = null } = {}) {
       <label class="busca">${icone('busca', 20)}<input id="add-busca" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Buscar alimento" aria-label="Buscar alimento"></label>
       <div class="atalhos">
         ${recursos.foto ? html`<button class="atalho" data-acao="foto">${icone('camera', 24)}<span>Foto</span></button>` : ''}
-        ${recursos.voz ? html`<button class="atalho" data-acao="voz">${icone('microfone', 24)}<span>Voz</span></button>` : ''}
+        ${recursos.voz || (recursos.texto && temDitado()) ? html`<button class="atalho" data-acao="voz">${icone('microfone', 24)}<span>Voz</span></button>` : ''}
         ${recursos.texto ? html`<button class="atalho" data-acao="texto">${icone('editar', 24)}<span>Descrever</span></button>` : ''}
         <button class="atalho" data-acao="codigo">${icone('codigo', 24)}<span>Código</span></button>
         <button class="atalho" data-acao="calorias">${icone('raio', 24)}<span>Rápido</span></button>
