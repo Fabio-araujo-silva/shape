@@ -194,11 +194,27 @@ test('rotas de IA: só o dono usa, e só ele vê os botões', async () => {
   const ok = await como(DONO, 'POST', '/ia/texto', { texto: 'arroz' });
   assert.equal(ok.status, 200);
   assert.equal(ok.corpo.itens[0].ref, arroz.ref);
+  assert.equal(ok.corpo.itens[0].origem, 'texto');
   assert.deepEqual(ok.corpo.uso, { hoje: 1, teto: 40 });
   assert.equal((await como(DONO, 'POST', '/ia/foto', { imagem: IMAGEM, tipo: 'image/jpeg' })).status, 200);
   const voz = await como(DONO, 'POST', '/ia/voz', { audio: AUDIO, tipo: 'audio/webm' });
   assert.equal(voz.corpo.transcricao, 'arroz');
   assert.deepEqual((await como(DONO, 'GET', '/ia/uso')).corpo, { hoje: 3, teto: 40 });
+});
+
+test('rotas de IA: o que o navegador ditou chega como texto e entra no diário como voz', async () => {
+  // servidor só com o Claude (sem chave de transcrição): a voz do servidor nem aparece
+  const claude = claudeFalso(saida([{ nome: 'Arroz', ref: arroz.ref, gramas: 100, medida: '', por100: null, confianca: 'alta' }]));
+  const { como } = await montar({ ia: criarIa({ cliente: claude }) });
+  const eu = await como(DONO, 'GET', '/eu');
+  assert.deepEqual([eu.corpo.recursos.voz, eu.corpo.recursos.texto], [false, true]);
+
+  const falado = await como(DONO, 'POST', '/ia/texto', { texto: 'quatro colheres de arroz', falado: true });
+  assert.equal(falado.status, 200);
+  assert.equal(falado.corpo.itens[0].origem, 'voz');
+  assert.match(claude.pedidos[0].params.messages[0].content[0].text, /quatro colheres de arroz$/);
+  // qualquer outra coisa no campo continua sendo texto digitado
+  assert.equal((await como(DONO, 'POST', '/ia/texto', { texto: 'arroz', falado: 'sim' })).corpo.itens[0].origem, 'texto');
 });
 
 test('rotas de IA: teto por dia, e chamada que falhou antes de analisar não conta', async () => {
