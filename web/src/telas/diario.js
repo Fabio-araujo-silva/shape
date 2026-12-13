@@ -22,7 +22,7 @@ function equacao(r) {
     <div><b class="numero">${num(r.metas.kcal)}</b><small>meta</small></div>
     <i>−</i>
     <div><b class="numero">${num(r.consumido.kcal)}</b><small>alimentos</small></div>
-    ${r.somaExercicio ? html`<i>+</i><div><b class="numero">${num(r.exercicio)}</b><small>exercício</small></div>` : ''}
+    ${r.somaExercicio ? html`<i>+</i><div><b class="numero">${num(r.exercicioSomado)}</b><small>exercício</small></div>` : ''}
     <i>=</i>
     <div class="final"><b class="numero">${num(Math.abs(r.restante))}</b><small>${passou ? 'acima' : 'restam'}</small></div>
   </section>`;
