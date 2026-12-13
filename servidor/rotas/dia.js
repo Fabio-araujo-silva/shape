@@ -77,7 +77,7 @@ export function rotasDoDia(r) {
         l = mudarQuantidade(l, { qtd, gramas });
       }
       // edição livre dos números (lançamento sem tabela) ou troca de refeição/nome
-      const editado = validar(() => limparLancamento({ ...l, ...Object.fromEntries(['nome', 'refeicao', 'kcal', 'p', 'c', 'g', 'f', 'unidade'].filter((k) => k in b).map((k) => [k, b[k]])), por100: 'kcal' in b || 'p' in b || 'c' in b || 'g' in b ? null : l.por100 }, { id: l.id, em: l.em, origemPadrao: l.origem }));
+      const editado = validar(() => limparLancamento({ ...l, ...Object.fromEntries(['nome', 'refeicao', 'kcal', 'p', 'c', 'g', 'f', 'unidade', 'gramasPorUnidade'].filter((k) => k in b).map((k) => [k, b[k]])), por100: 'kcal' in b || 'p' in b || 'c' in b || 'g' in b ? null : l.por100 }, { id: l.id, em: l.em, origemPadrao: l.origem }));
       if (!refeicoesDe(perfil).some((x) => x.id === editado.refeicao)) throw new Falha(400, 'Refeição desconhecida.');
       d.lancamentos[i] = editado;
     });

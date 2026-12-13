@@ -92,6 +92,33 @@ test('comida: muda a quantidade (2 ovos → 3), troca de refeição e apaga', as
   assert.equal(d.doc.lancamentos.length, 0);
 });
 
+test('comida: troca a medida (2 colheres de 45 g → gramas → escumadeira) sem a medida antiga ficar grudada', async () => {
+  const { ok } = await montar();
+  let d = await ok('POST', `/dia/${DIA}/lancamentos`, { ...ARROZ, qtd: 2, unidade: 'colher de servir', gramas: 90, gramasPorUnidade: 45 });
+  const id = d.doc.lancamentos[0].id;
+  assert.equal(d.doc.lancamentos[0].kcal, 115);
+  // passa a pesar em gramas: a colher de 45 g sai do lançamento
+  d = await ok('PATCH', `/dia/${DIA}/lancamentos/${id}`, { qtd: 120, gramas: 120, unidade: 'g', gramasPorUnidade: null });
+  let l = d.doc.lancamentos[0];
+  assert.equal(l.unidade, 'g');
+  assert.equal(l.gramas, 120);
+  assert.equal(l.kcal, 154);
+  assert.equal('gramasPorUnidade' in l, false);
+  // mudar só a quantidade agora são gramas mesmo (não 200 colheres)
+  d = await ok('PATCH', `/dia/${DIA}/lancamentos/${id}`, { qtd: 200 });
+  assert.equal(d.doc.lancamentos[0].gramas, 200);
+  assert.equal(d.doc.lancamentos[0].kcal, 256);
+  // e volta pra uma medida caseira, que vale nas próximas trocas de quantidade
+  d = await ok('PATCH', `/dia/${DIA}/lancamentos/${id}`, { qtd: 1.5, gramas: 135, unidade: 'escumadeira', gramasPorUnidade: 90 });
+  l = d.doc.lancamentos[0];
+  assert.equal(l.gramasPorUnidade, 90);
+  assert.equal(l.kcal, 173);
+  d = await ok('PATCH', `/dia/${DIA}/lancamentos/${id}`, { qtd: 2 });
+  assert.equal(d.doc.lancamentos[0].gramas, 180);
+  assert.equal(d.doc.lancamentos[0].kcal, 230);
+  assert.equal(d.resumo.consumido.kcal, 230);
+});
+
 test('comida: calorias rápidas (sem tabela) e edição livre dos números', async () => {
   const { ok, pedir } = await montar();
   let d = await ok('POST', `/dia/${DIA}/lancamentos`, { refeicao: 'lanche', nome: 'Coxinha da cantina', kcal: 300, p: 10, c: 30, g: 15 });
