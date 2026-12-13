@@ -138,5 +138,29 @@ function montarCasca() {
 
   pintarTopo();
   abrirAba();
-  irPara(loja.dia);
+  irPara(loja.dia).then(cumprirAtalho);
+}
+
+/**
+ * Os atalhos do ícone do app (segurar o dedo nele): "?atalho=agua" soma um
+ * copo e "?atalho=comida" abre a busca. O pedido sai do endereço antes de ser
+ * cumprido, pra recarregar a página não repetir a água.
+ */
+async function cumprirAtalho() {
+  const consulta = new URLSearchParams(location.search);
+  const atalho = consulta.get('atalho');
+  if (!atalho) return;
+  consulta.delete('atalho');
+  const resto = consulta.toString().replace(/=(?=&|$)/g, ''); // "?demo=" volta a ser "?demo"
+  history.replaceState(history.state, '', `${location.pathname}${resto ? `?${resto}` : ''}${location.hash}`);
+  try {
+    if (atalho === 'agua') {
+      const { copoDe, somarAgua } = await import('./telas/hoje.js');
+      await somarAgua(copoDe(loja.perfil));
+    } else if (atalho === 'comida') {
+      (await import('./telas/adicionar.js')).abrirAdicionar();
+    }
+  } catch (erro) {
+    avisarErro(erro);
+  }
 }
