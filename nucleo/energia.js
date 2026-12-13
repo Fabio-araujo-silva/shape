@@ -49,7 +49,7 @@ export const comprimentoDoPasso = (alturaCm, sexo) => (alturaCm / 100) * (sexo =
 
 /**
  * kcal líquidas por passo: andar custa ~0,5 kcal por kg por km além do repouso.
- * Pra 103 kg e 1,80 m dá ~0,038 kcal/passo (5 mil passos ≈ 190 kcal).
+ * Pra 85 kg e 1,76 m dá ~0,031 kcal/passo (5 mil passos ≈ 155 kcal).
  */
 export function kcalPorPasso({ pesoKg, alturaCm, sexo }) {
   return (0.5 * pesoKg * comprimentoDoPasso(alturaCm, sexo)) / 1000;
@@ -57,7 +57,7 @@ export function kcalPorPasso({ pesoKg, alturaCm, sexo }) {
 
 /**
  * kcal por andar subido (~3 m): trabalho de erguer o próprio peso, com 25% de
- * eficiência muscular. Pra 103 kg dá ~2,9 kcal.
+ * eficiência muscular. Pra 85 kg dá ~2,4 kcal.
  */
 export function kcalPorAndar({ pesoKg }) {
   return (pesoKg * 9.81 * 3) / 4184 / 0.25;
