@@ -1,6 +1,6 @@
 // O começo: três passos curtos (você, objetivo, metas). Com isso o app já
 // calcula o gasto do dia, sugere as metas e desenha o corpo.
-import { RITMOS, PASSOS_PADRAO } from '../../../nucleo/metas.js';
+import { IDADE_MAXIMA, IDADE_MINIMA, nascimentoValido, RITMOS, PASSOS_PADRAO } from '../../../nucleo/metas.js';
 import { api } from '../api.js';
 import { comBotao } from '../avisos.js';
 import { $, delegar, html, lerNumero, num, trocarTela } from '../dom.js';
@@ -42,7 +42,7 @@ export function telaComeco(aoTerminar) {
             <button type="button" class="pilula" data-acao="sexo" data-v="f" aria-pressed="${s.sexo === 'f'}">Feminino</button>
           </div>
         </div>
-        <label class="campo"><span>Data de nascimento</span><input name="nascimento" type="date" min="1920-01-01" max="${loja.hoje}" value="${s.nascimento}" required></label>
+        <label class="campo"><span>Data de nascimento</span><input name="nascimento" type="date" min="${Number(loja.hoje.slice(0, 4)) - IDADE_MAXIMA}-01-01" max="${Number(loja.hoje.slice(0, 4)) - IDADE_MINIMA}${loja.hoje.slice(4)}" value="${s.nascimento}" required></label>
         <div class="campos-2">
           <label class="campo"><span>Altura</span><span class="com-unidade"><input name="alturaCm" inputmode="numeric" autocomplete="off" value="${v(s.alturaCm)}" placeholder="175"><i>cm</i></span></label>
           <label class="campo"><span>Peso de hoje</span><span class="com-unidade"><input name="pesoKg" inputmode="decimal" autocomplete="off" value="${v(s.pesoKg)}" placeholder="80,0"><i>kg</i></span></label>
@@ -107,6 +107,7 @@ export function telaComeco(aoTerminar) {
     s.bf = lerNumero(f.bf.value);
     if (!s.sexo) throw new Error('Escolha o sexo.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(s.nascimento)) throw new Error('Preencha a data de nascimento.');
+    if (!nascimentoValido(s.nascimento, loja.hoje)) throw new Error(`As contas do app valem pra adultos: a idade precisa ficar entre ${IDADE_MINIMA} e ${IDADE_MAXIMA} anos.`);
     if (!(s.alturaCm >= 100 && s.alturaCm <= 250)) throw new Error('Altura em centímetros (ex.: 175).');
     if (!(s.pesoKg >= 25 && s.pesoKg <= 400)) throw new Error('Peso em quilos (ex.: 80,5).');
     if (s.bf != null && !(s.bf >= 3 && s.bf <= 65)) throw new Error('Percentual de gordura entre 3 e 65 (ou deixe em branco).');
