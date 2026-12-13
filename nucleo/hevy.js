@@ -120,6 +120,35 @@ function dataDoCsv(texto) {
   return { dia: `${m[3]}-${dois(mes)}-${dois(m[1])}`, minutos: Number(m[4]) * 60 + Number(m[5]) };
 }
 
+const campoCsv = (v) => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+
+/**
+ * Corta um CSV grande do Hevy pros treinos mais recentes, ainda como CSV.
+ * O app só guarda os últimos treinos, e anos de histórico não cabem num
+ * pedido só. Arquivo pequeno, ou que não é do Hevy, volta como veio (quem
+ * reclama do formato é o leitor).
+ */
+export function enxugarCsv(texto, maxTreinos = 120) {
+  const original = String(texto ?? '');
+  const linhas = lerCsv(original);
+  if (linhas.length < 2) return original;
+  const colunas = linhas[0].map((nome) => nome.trim().toLowerCase());
+  const iInicio = colunas.indexOf('start_time');
+  const iTitulo = colunas.indexOf('title');
+  if (iInicio < 0) return original;
+  const chaveDe = (l) => `${iTitulo >= 0 ? l[iTitulo] : ''}|${l[iInicio]}`;
+  const quando = new Map(); // treino → "AAAA-MM-DD:minutos" pra ordenar
+  for (const l of linhas.slice(1)) {
+    const chave = chaveDe(l);
+    if (quando.has(chave)) continue;
+    const d = dataDoCsv(l[iInicio]);
+    quando.set(chave, d ? `${d.dia}:${String(d.minutos).padStart(4, '0')}` : '');
+  }
+  if (quando.size <= maxTreinos) return original;
+  const ficam = new Set([...quando].sort((a, b) => (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0)).slice(0, maxTreinos).map(([chave]) => chave));
+  return `${[linhas[0], ...linhas.slice(1).filter((l) => ficam.has(chaveDe(l)))].map((l) => l.map(campoCsv).join(',')).join('\n')}\n`;
+}
+
 const LB = 0.45359237;
 const MILHA = 1609.344;
 

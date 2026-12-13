@@ -1,7 +1,7 @@
 // Treino: grupos pelo nome, volume, ativação, gasto e a tradução do Hevy.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { lerCsv, medidaDoHevy, modelosDoHevy, rotinaDoHevy, treinoDoHevy, treinosDoCsv } from '../nucleo/hevy.js';
+import { enxugarCsv, lerCsv, medidaDoHevy, modelosDoHevy, rotinaDoHevy, treinoDoHevy, treinosDoCsv } from '../nucleo/hevy.js';
 import { ativacoes, classeDoExercicio, gastoDoTreino, gastoPorTempo, GRUPOS, gruposPeloNome, MODELOS, montarTreino, normalizarExercicio, somarVolumes, volumePorGrupo } from '../nucleo/treino.js';
 
 const perto = (a, b, margem) => assert.ok(Math.abs(a - b) <= margem, `${a} devia estar a ${margem} de ${b}`);
@@ -242,6 +242,28 @@ test('hevy: CSV vira treinos agrupados, do mais novo pro mais antigo', () => {
   assert.equal(ts[1].exercicios[1].primario, 'shoulders');
   assert.throws(() => treinosDoCsv('a,b\n1,2\n'), /exportação do Hevy/);
   assert.deepEqual(treinosDoCsv(''), []);
+});
+
+test('hevy: CSV grande é cortado pros treinos mais recentes sem estragar os campos', () => {
+  // cabe inteiro: volta igualzinho
+  assert.equal(enxugarCsv(CSV, 2), CSV);
+  assert.equal(enxugarCsv('a,b\n1,2\n', 1), 'a,b\n1,2\n');
+  assert.equal(enxugarCsv('', 1), '');
+  // fica só o mais novo (o "Legs 1" que atravessa a meia-noite), em qualquer ordem de arquivo
+  const um = enxugarCsv(CSV, 1);
+  assert.deepEqual(treinosDoCsv(um), treinosDoCsv(CSV).slice(0, 1));
+  assert.equal(lerCsv(um).length, 2);
+  // anos de histórico do mais antigo pro mais novo: sobram os 3 últimos, com aspas e quebra de linha intactas
+  const cabecalho = CSV.split('\n')[0];
+  const antigos = Array.from({ length: 40 }, (_, i) => `"Pull ${i}","${(i % 28) + 1} Jan 2025, 07:00","${(i % 28) + 1} Jan 2025, 08:00","nota, com ""aspas""","Lat Pulldown (Cable)",,"linha\nquebrada",0,"normal",60,10,,,`);
+  const grande = `${cabecalho}\n${antigos.join('\n')}\n${CSV.split('\n').slice(1).join('\n')}`;
+  const enxuto = enxugarCsv(grande, 3);
+  assert.ok(enxuto.length < grande.length / 5);
+  const ts = treinosDoCsv(enxuto);
+  assert.deepEqual(ts.map((x) => x.titulo), ['Legs 1', 'Push 1', 'Pull 27']);
+  assert.deepEqual(ts, treinosDoCsv(grande).slice(0, 3));
+  assert.equal(lerCsv(enxuto).find((l) => l[0] === 'Push 1')[3], 'pesado, "mas" foi');
+  assert.equal(lerCsv(enxuto).find((l) => l[0] === 'Pull 27')[6], 'linha\nquebrada');
 });
 
 test('hevy: CSV em libras e milhas é convertido', () => {
