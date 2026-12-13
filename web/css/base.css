@@ -16,11 +16,21 @@
 
   --destaque: #c8f560;
   --sobre-destaque: #11140a;
-  --agua: #5ab8ff;
-  --proteina: #ff8fa3;
-  --carbo: #6fd3c8;
-  --gordura: #f4c15d;
-  --gasto: #b69cff;
+  /* Cores de dados: passos escuros da paleta de referência, conferidos pelo
+     validador contra este fundo (faixa de luminosidade, croma, daltonismo e
+     contraste). Proteína · gordura · carbo aparecem sempre nessa ordem: é a
+     ordem em que os vizinhos continuam distintos pra quem não vê verde/vermelho. */
+  --agua: #338ced;
+  --agua-forte: #1b64be;
+  --proteina: #e24d8b;
+  --gordura: #d28e05;
+  --carbo: #00a888;
+  --gasto: #9887ef;
+  /* estado (sempre com ícone e texto junto, nunca só a cor) */
+  --bom: #0aac23;
+  --atencao: #fbb315;
+  --serio: #f18a59;
+  --critico: #dc3c3d;
   --perigo: #ff6b6b;
   --ok: #7ddc8a;
 
