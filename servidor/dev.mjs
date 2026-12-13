@@ -21,7 +21,8 @@ const PORTA = Number(process.env.PORTA) || 4343;
 const EMAIL = (process.env.SHAPE_DEV_EMAIL || 'voce@local').toLowerCase();
 const PASTA = process.env.SHAPE_DADOS || join(RAIZ, 'dados-locais');
 const ARQUIVO = join(PASTA, 'estado.json');
-const SITE = join(RAIZ, 'dist');
+// pasta própria: um `npm run build` (que escreve dist/ no modo nuvem) não derruba as telas daqui
+const SITE = join(RAIZ, 'dist-local');
 
 mkdirSync(PASTA, { recursive: true });
 const inicial = existsSync(ARQUIVO) ? JSON.parse(readFileSync(ARQUIVO, 'utf8')) : null;
