@@ -1,5 +1,6 @@
 // Metas sugeridas no começo (a pessoa pode trocar todas) e o perfil padrão.
 import { bfDeurenberg } from './composicao.js';
+import { ehDia, idadeEm } from './datas.js';
 import { gastoDoDia, KCAL_POR_KG_DE_GORDURA } from './energia.js';
 
 const multiplo = (n, m) => Math.round(n / m) * m;
@@ -116,10 +117,33 @@ const numero = (v, min, max) => (typeof v === 'number' && Number.isFinite(v) && 
 const textoCurto = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
 
 /**
+ * As fórmulas de gasto e de gordura foram feitas com adultos: fora dessa faixa
+ * de idade elas erram, e sugerir déficit a quem ainda está crescendo não é papel do app.
+ */
+export const IDADE_MINIMA = 18;
+export const IDADE_MAXIMA = 110;
+
+/** A data de nascimento existe e dá uma idade que as fórmulas cobrem? */
+export function nascimentoValido(nascimento, hoje) {
+  const idade = idadeEm(nascimento, hoje);
+  return idade != null && idade >= IDADE_MINIMA && idade <= IDADE_MAXIMA;
+}
+
+const fusoValido = (fuso) => {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: fuso });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/**
  * Confere e limpa o perfil que chega do app. Devolve só os campos conhecidos
  * (o resto é descartado). Campos inválidos viram erro com o nome do campo.
+ * `hoje` (AAAA-MM-DD) serve pra conferir a idade.
  */
-export function limparPerfil(bruto, anterior = {}) {
+export function limparPerfil(bruto, anterior = {}, { hoje = new Date().toISOString().slice(0, 10) } = {}) {
   const p = { ...anterior };
   const erro = (campo) => Object.assign(new Error(`campo inválido: ${campo}`), { campo });
   const def = (campo, valor) => {
@@ -128,10 +152,10 @@ export function limparPerfil(bruto, anterior = {}) {
   };
 
   if ('sexo' in bruto) def('sexo', bruto.sexo === 'm' || bruto.sexo === 'f' ? bruto.sexo : null);
-  if ('nascimento' in bruto) def('nascimento', /^\d{4}-\d{2}-\d{2}$/.test(bruto.nascimento ?? '') && bruto.nascimento > '1900-01-01' ? bruto.nascimento : null);
+  if ('nascimento' in bruto) def('nascimento', ehDia(bruto.nascimento) && nascimentoValido(bruto.nascimento, hoje) ? bruto.nascimento : null);
   if ('alturaCm' in bruto) def('alturaCm', numero(bruto.alturaCm, 100, 250));
   if ('ritmo' in bruto) def('ritmo', RITMOS.some((r) => r.id === bruto.ritmo) ? bruto.ritmo : null);
-  if ('fuso' in bruto) def('fuso', textoCurto(bruto.fuso, 60));
+  if ('fuso' in bruto) def('fuso', typeof bruto.fuso === 'string' && bruto.fuso.length <= 60 && fusoValido(bruto.fuso.trim()) ? bruto.fuso.trim() : null);
   if ('copoMl' in bruto) def('copoMl', numero(bruto.copoMl, 50, 3000));
   if ('somarExercicio' in bruto) def('somarExercicio', typeof bruto.somarExercicio === 'boolean' ? bruto.somarExercicio : null);
   if ('pronto' in bruto) def('pronto', bruto.pronto === true ? true : null);

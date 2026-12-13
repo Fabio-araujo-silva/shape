@@ -5,7 +5,7 @@ import { bfDeurenberg, bfMarinha, composicao, faixaDeBf, imc, projetarBf } from 
 import { diaDaSemana, diaNoFuso, diasEntre, ehDia, horaNoFuso, idadeEm, intervalo, somarDias } from '../nucleo/datas.js';
 import { limparLancamento, mudarQuantidade, nutrientes, porRefeicao, resumoDoDia, temRegistro, totais } from '../nucleo/diario.js';
 import { basal, digestao, gastoDoDia, kcalPorAndar, kcalPorPasso, tmbKatch, tmbMifflin } from '../nucleo/energia.js';
-import { limparPerfil, metasSugeridas, refeicaoDaHora, refeicoesDe, REFEICOES_PADRAO } from '../nucleo/metas.js';
+import { limparPerfil, metasSugeridas, nascimentoValido, refeicaoDaHora, refeicoesDe, REFEICOES_PADRAO } from '../nucleo/metas.js';
 
 const perto = (a, b, margem) => assert.ok(Math.abs(a - b) <= margem, `${a} devia estar a ${margem} de ${b}`);
 
@@ -244,6 +244,21 @@ test('metas: nunca sugere abaixo do piso, avisa quando parou nele e os macros se
     assert.ok(m.c >= 50 && m.p > 0 && m.g >= 30);
     assert.equal(m.kcal % 50, 0);
   }
+});
+
+test('perfil: idade fora da faixa das fórmulas, data que não existe e fuso inventado são recusados', () => {
+  const hoje = '2026-12-13';
+  assert.equal(nascimentoValido('2008-12-13', hoje), true); // faz 18 hoje
+  assert.equal(nascimentoValido('2008-12-14', hoje), false); // faz 18 amanhã
+  assert.equal(nascimentoValido('1916-12-13', hoje), true);
+  assert.equal(nascimentoValido('1900-01-01', hoje), false);
+  assert.equal(nascimentoValido('2026-02-30', hoje), false);
+  assert.equal(nascimentoValido('2030-01-01', hoje), false);
+  assert.throws(() => limparPerfil({ nascimento: '2015-05-05' }, {}, { hoje }), /nascimento/);
+  assert.throws(() => limparPerfil({ nascimento: '1995-02-30' }, {}, { hoje }), /nascimento/);
+  assert.equal(limparPerfil({ nascimento: '1995-08-20' }, {}, { hoje }).nascimento, '1995-08-20');
+  assert.throws(() => limparPerfil({ fuso: 'Lugar/Nenhum' }), /fuso/);
+  assert.equal(limparPerfil({ fuso: 'America/Manaus' }).fuso, 'America/Manaus');
 });
 
 test('metas: a hora decide a refeição e as refeições padrão valem até a pessoa trocar', () => {
