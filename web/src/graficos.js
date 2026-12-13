@@ -175,11 +175,17 @@ export function graficoDeColunas(raiz, { itens, meta = null, nomeDaMeta = 'meta'
     svg.append(g);
     return { g, x: x + larg / 2, item };
   });
-  if (meta) {
-    svg.append(el('line', { x1: m.esq, x2: L - m.dir, y1: Y(meta), y2: Y(meta), class: 'referencia' }));
-    svg.append(el('text', { x: L - m.dir, y: Y(meta) - 5, class: 'eixo', 'text-anchor': 'end' }, `${nomeDaMeta} ${formato(meta)}`));
-  }
+  if (meta) svg.append(el('line', { x1: m.esq, x2: L - m.dir, y1: Y(meta), y2: Y(meta), class: 'referencia' }));
   raiz.append(svg);
+  if (meta) {
+    // A legenda da meta mora na faixa livre de cima, com uma amostra do tracejado:
+    // encostada na linha, ela trombava nas colunas dos dias que passam da meta.
+    const texto = `${nomeDaMeta} ${formato(meta)}`;
+    const legenda = el('text', { x: L - m.dir, y: 10, class: 'eixo', 'text-anchor': 'end' }, texto);
+    svg.append(legenda);
+    const comeco = L - m.dir - (legenda.getComputedTextLength?.() || texto.length * 6.2) - 6;
+    svg.append(el('line', { x1: comeco - 18, x2: comeco, y1: 6.5, y2: 6.5, class: 'referencia' }));
+  }
 
   const d = dica(raiz);
   for (const c of colunas) {
