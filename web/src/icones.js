@@ -34,11 +34,12 @@ const TRACOS = {
   relogio: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
   desfazer: '<path d="M8 5 4 9l4 4"/><path d="M4 9h9.5a5.5 5.5 0 0 1 0 11H9"/>',
   copiar: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 5.5v-.5a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 5v8A1.5 1.5 0 0 0 6 14.5h.5"/>',
-  prato: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>',
+  prato: '<path d="M6 3.5V8a2.5 2.5 0 0 0 5 0V3.5M8.5 3.5v17"/><path d="M17.5 20.5v-17C15.3 4.8 14 7.4 14 10.8V13h3.5"/>',
   estrela: '<path d="m12 4 2.4 5 5.4.7-4 3.8 1 5.4L12 16.3 7.2 18.9l1-5.4-4-3.8 5.4-.7Z"/>',
   alerta: '<path d="M12 4 3 19.5h18Z"/><path d="M12 10v4.5M12 17v.3"/>',
   seta: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   grafico: '<path d="M4 19.5h16M7 16v-5M11 16V7.5M15 16v-3.5M19 16V5"/>',
+  arquivo: '<path d="M7 3.5h7l4.5 4.5V19a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z"/><path d="M14 3.5V8h4.5M9 13h6M9 16.5h4"/>',
   imagem: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m5.5 17 4.2-4 3 2.6 2.8-2.8 3 3.2"/>',
   parar: '<rect x="7" y="7" width="10" height="10" rx="2.2" fill="currentColor"/>',
 };
