@@ -69,9 +69,14 @@ export async function mudarDia({ repo, pessoa, dia, idem }, fn) {
   return { doc, saida };
 }
 
-/** Depois de qualquer mudança num dia: avisa a ofensiva (se a pessoa ligou) sem segurar a resposta. */
+/**
+ * Depois de qualquer mudança num dia: manda os totais pra Ofensiva, se a pessoa ligou.
+ * Onde a plataforma deixa a função viva depois de responder (`servicos.adiar`, na Vercel),
+ * o envio não segura a resposta; fora disso quem chamou espera (`await aposMudar(…)`).
+ * Falha no envio nunca derruba o registro: o próximo envio do dia leva os totais de novo.
+ */
 export function aposMudar({ servicos, pessoa }, estado, perfil) {
-  if (!servicos?.ofensiva || perfil?.integracoes?.ofensiva !== true) return;
+  if (!servicos?.ofensiva || perfil?.integracoes?.ofensiva !== true) return undefined;
   const tarefa = servicos.ofensiva.enviar(pessoa, estado).catch(() => {});
-  if (servicos.adiar) servicos.adiar(tarefa);
+  return servicos.adiar?.(tarefa) ? undefined : tarefa;
 }

@@ -37,7 +37,7 @@ export function rotasDoDia(r) {
 
   const responder = async (c, perfil, doc) => {
     const estado = await estadoDoDia({ repo: c.repo, pessoa: c.pessoa, dia: c.params.dia, perfil, doc });
-    aposMudar(c, estado, perfil);
+    await aposMudar(c, estado, perfil);
     return estado;
   };
 
