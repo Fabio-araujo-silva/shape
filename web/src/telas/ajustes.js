@@ -8,6 +8,7 @@ import { $, html, lerNumero, num } from '../dom.js';
 import { loja, salvarPerfil } from '../estado.js';
 import { abrirFolha } from '../folha.js';
 import { icone } from '../icones.js';
+import { contaDaSugestao } from './sugestao.js';
 
 const v = (n) => (n == null ? '' : String(n).replace('.', ','));
 
@@ -45,6 +46,7 @@ export function abrirMetas() {
         <p class="rotulo">Recalcular pelo meu corpo</p>
         <label class="campo" style="margin-top:8px"><span>Ritmo</span><select name="ritmo">${RITMOS.map((r) => html`<option value="${r.id}" ${r.id === ritmo ? 'selected' : ''}>${r.nome}</option>`)}</select></label>
         <button type="button" class="botao suave largo" style="margin-top:10px" data-acao="sugerir">Preencher com a sugestão</button>
+        <div id="conta-sugestao" aria-live="polite"></div>
       </div>
       <div class="folha-acoes presa"><button class="botao largo" data-acao="salvar">Salvar metas</button></div>
     </form>`,
@@ -58,10 +60,11 @@ export function abrirMetas() {
           const f = $('#f-metas', folha.corpo);
           ritmo = f.ritmo.value;
           const passos = lerNumero(f.passos.value);
-          const r = await api('GET', `/metas/sugestao?ritmo=${ritmo}${passos > 0 ? `&passos=${Math.round(passos)}` : ''}`);
+          const r = await api('GET', `/metas/sugestao?ritmo=${ritmo}${passos >= 0 && f.passos.value.trim() ? `&passos=${Math.round(passos)}` : ''}`);
           for (const campo of ['kcal', 'p', 'g', 'c', 'aguaMl']) f[campo].value = r.metas[campo];
-          if (!(passos > 0)) f.passos.value = r.metas.passos;
+          if (!f.passos.value.trim()) f.passos.value = r.metas.passos;
           conta();
+          $('#conta-sugestao', folha.corpo).innerHTML = contaDaSugestao(r.conta, r.metas.kcal).toString();
           avisar('Sugestão preenchida. Confira e salve.');
         }),
       salvar: (botao, evento) => {
