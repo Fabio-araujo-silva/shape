@@ -58,11 +58,13 @@ export function montar(raiz) {
           </section>`
         : ''}
 
-      <section class="cartao">
-        <div class="lista">
-          <button class="linha" data-acao="sair"><span class="bolha">${icone('sair', 20)}</span><span class="miolo"><b>${MODO === 'nuvem' ? 'Sair da conta' : 'Sair da demonstração'}</b><small>${MODO === 'nuvem' ? 'seus dados continuam guardados' : 'volta pra tela de entrada'}</small></span></button>
-        </div>
-      </section>
+      ${MODO === 'local'
+        ? ''
+        : html`<section class="cartao">
+            <div class="lista">
+              <button class="linha" data-acao="sair"><span class="bolha">${icone('sair', 20)}</span><span class="miolo"><b>${MODO === 'nuvem' ? 'Sair da conta' : 'Sair da demonstração'}</b><small>${MODO === 'nuvem' ? 'seus dados continuam guardados' : 'volta pra tela de entrada'}</small></span></button>
+            </div>
+          </section>`}
       <p class="fraco rodape">Tabela de alimentos: TACO (NEPA/Unicamp). Produtos de mercado: Open Food Facts. Os números de gasto e de gordura são estimativas de fórmula, não medidas clínicas.</p>`;
   }
 
