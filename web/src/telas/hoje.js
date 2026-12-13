@@ -40,11 +40,12 @@ function cartaoCalorias(r) {
       <dl class="conta">
         <div><dt>${icone('meta', 18)}Meta</dt><dd class="numero">${num(r.metas.kcal)}</dd></div>
         <div><dt>${icone('prato', 18)}Alimentos</dt><dd class="numero">${num(r.consumido.kcal)}</dd></div>
-        <div><dt>${icone('fogo', 18)}Exercício</dt><dd class="numero">${num(r.exercicio)}</dd></div>
+        <div><dt>${icone('fogo', 18)}Exercício</dt><dd class="numero">${num(r.somaExercicio ? r.exercicioSomado : r.exercicio)}</dd></div>
       </dl>
     </div>
     ${passou && html`<p class="estado serio">${icone('alerta', 17)}Passou ${num(-r.restante)} kcal da meta de hoje</p>`}
     ${!r.somaExercicio && r.exercicio > 0 && html`<p class="fraco nota-p">O exercício não aumenta a sua meta (dá pra mudar em Mais → Metas).</p>`}
+    ${r.somaExercicio && r.exercicioNaMeta > 0 && html`<p class="fraco nota-p">A meta já conta com ${num(r.passos.meta)} passos (${num(r.exercicioNaMeta)} kcal): só soma o exercício que passar disso.</p>`}
   </section>`;
 }
 
