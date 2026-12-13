@@ -1,15 +1,37 @@
 {
+  "id": "/",
   "name": "Shape",
   "short_name": "Shape",
   "description": "Diário de comida, água e gasto do dia, com o seu corpo em 3D.",
   "lang": "pt-BR",
+  "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0e0f11",
   "theme_color": "#0e0f11",
+  "categories": ["health", "fitness", "food"],
   "icons": [
+    { "src": "/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icone-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Somar um copo de água",
+      "short_name": "Água",
+      "description": "Soma um copo (o seu tamanho de copo) no dia de hoje.",
+      "url": "/?atalho=agua",
+      "icons": [{ "src": "/atalho-agua.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Adicionar comida",
+      "short_name": "Comida",
+      "description": "Abre a busca de alimentos.",
+      "url": "/?atalho=comida",
+      "icons": [{ "src": "/atalho-comida.png", "sizes": "192x192", "type": "image/png" }]
+    }
   ]
 }
