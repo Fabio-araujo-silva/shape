@@ -1167,3 +1167,37 @@ textarea.entrada {
   font-weight: 700;
   letter-spacing: -0.02em;
 }
+
+/* ---------- instalar no iPhone: três passos, cada um com o ícone do que tocar ---------- */
+.passos {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.passos li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--texto-2);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.passos b {
+  color: var(--texto);
+  font-weight: 650;
+}
+
+.passos .bolha {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--cartao-2);
+  color: var(--destaque);
+}

@@ -42,6 +42,8 @@ const TRACOS = {
   arquivo: '<path d="M7 3.5h7l4.5 4.5V19a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z"/><path d="M14 3.5V8h4.5M9 13h6M9 16.5h4"/>',
   imagem: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m5.5 17 4.2-4 3 2.6 2.8-2.8 3 3.2"/>',
   parar: '<rect x="7" y="7" width="10" height="10" rx="2.2" fill="currentColor"/>',
+  compartilhar: '<path d="M12 14.5V3.5M8 7l4-3.5L16 7"/><path d="M8.5 10.5H7A1.5 1.5 0 0 0 5.5 12v7A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-1.5"/>',
+  celular: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M12 6.5v6M9.5 10l2.5 2.5 2.5-2.5M10.5 17.5h3"/>',
 };
 
 /** icone('agua') ou icone('agua', 20) */
