@@ -15,7 +15,7 @@ mkdirSync(funcao, { recursive: true });
 // 1. o site
 await construir({ saida: join(saida, 'static'), modo: 'nuvem', minificar: true });
 
-// 2. a API numa função
+// 2. a API numa função (em São Paulo, ao lado do banco)
 await build({
   absWorkingDir: RAIZ,
   entryPoints: [join(RAIZ, 'servidor', 'vercel.js')],
@@ -30,7 +30,7 @@ await build({
 });
 writeFileSync(
   join(funcao, '.vc-config.json'),
-  JSON.stringify({ runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, maxDuration: 60 }, null, 2),
+  JSON.stringify({ runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, maxDuration: 60, regions: ['gru1'] }, null, 2),
 );
 
 // 3. rotas e cabeçalhos
