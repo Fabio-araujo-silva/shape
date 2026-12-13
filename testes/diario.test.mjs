@@ -187,6 +187,28 @@ test('treino: marcar um modelo calcula o gasto pelo peso do dia e acende os mús
   assert.equal(corpo.corpo.pesoKg, 85);
 });
 
+test('treino a pé lançado à mão: os passos dele saem da conta de passos do dia', async () => {
+  const { ok } = await montar();
+  const antes = await ok('PUT', `/dia/${DIA}/atividade`, { passos: 10000 });
+  assert.equal(antes.resumo.gasto.passos, 310);
+  const d = await ok('POST', `/dia/${DIA}/treinos`, { manual: { nome: 'Caminhada', minutos: 60, intensidade: 'leve' } });
+  const t = d.doc.treinos[0];
+  assert.equal(t.kcal, 213); // (3,5 − 1) MET × 85 kg × 1 h
+  assert.equal(t.passos, 6600); // 110 passos por minuto
+  assert.equal(d.resumo.gasto.passosDescontados, 6600);
+  assert.equal(d.resumo.gasto.passos, 106); // os 3.400 passos fora da caminhada
+  // andar uma hora gasta o mesmo, registrada como treino ou não
+  assert.ok(Math.abs(d.resumo.exercicio - antes.resumo.exercicio) <= 15, `${d.resumo.exercicio} × ${antes.resumo.exercicio}`);
+  // bicicleta não dá passo: não mexe na conta
+  const bike = await ok('POST', `/dia/${DIA}/treinos`, { manual: { nome: 'Bike', minutos: 30, intensidade: 'forte' } });
+  assert.equal('passos' in bike.doc.treinos[1], false);
+  assert.equal(bike.resumo.gasto.passosDescontados, 6600);
+  // tirando a caminhada, os passos voltam inteiros
+  const sem = await ok('DELETE', `/dia/${DIA}/treinos/${t.id}`);
+  assert.equal(sem.resumo.gasto.passos, 310);
+  assert.equal(sem.resumo.gasto.passosDescontados, 0);
+});
+
 test('treino: sem peso registrado não dá pra calcular', async () => {
   const { ok, pedir } = await montar({ comPerfil: false });
   await ok('PUT', '/perfil', { sexo: 'm', alturaCm: 176 });
