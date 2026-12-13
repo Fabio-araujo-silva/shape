@@ -9,6 +9,18 @@ import { criarServicos } from './servicos.js';
 
 let tratar = null;
 
+/**
+ * Deixa uma tarefa terminar depois de a resposta já ter saído (a Vercel mantém a função
+ * viva até lá). É o que faz o envio pra Ofensiva não atrasar cada toque no app.
+ * Devolve false se a plataforma não oferecer isso: aí quem chamou espera a tarefa.
+ */
+function adiar(tarefa) {
+  const contexto = globalThis[Symbol.for('@vercel/request-context')]?.get?.();
+  if (typeof contexto?.waitUntil !== 'function') return false;
+  contexto.waitUntil(tarefa);
+  return true;
+}
+
 function montar() {
   const url = process.env.DATABASE_URL;
   if (!url) throw Object.assign(new Error('DATABASE_URL não configurada'), { status: 503 });
@@ -22,7 +34,7 @@ function montar() {
   const app = criarApp({
     repo: criarRepoPg(conexaoPg(pool)),
     admins: lerAdmins(process.env.SHAPE_ADMINS || ADMINS_PADRAO),
-    servicos: criarServicos(process.env),
+    servicos: { ...criarServicos(process.env), adiar },
   });
   return criarTratador({ app, hashDaChave: sha256Hex });
 }
