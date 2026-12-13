@@ -1,6 +1,6 @@
 // Metas sugeridas no começo (a pessoa pode trocar todas) e o perfil padrão.
 import { bfDeurenberg } from './composicao.js';
-import { FATOR_DIA_A_DIA, KCAL_POR_KG_DE_GORDURA, kcalPorPasso, tmbMifflin } from './energia.js';
+import { gastoDoDia, KCAL_POR_KG_DE_GORDURA } from './energia.js';
 
 const multiplo = (n, m) => Math.round(n / m) * m;
 
@@ -17,28 +17,79 @@ export const RITMOS = [
 
 export const PASSOS_PADRAO = 10000;
 
+/** O app não sugere comer menos que isso, seja qual for o ritmo pedido. */
+export const PISO_DE_KCAL = { m: 1500, f: 1200 };
+/** Gordura: um quarto das calorias (a faixa recomendada vai de 20% a 35%). */
+const FRACAO_DE_GORDURA = 0.25;
+const CARBO_MINIMO_G = 50;
+
 /**
  * Sugestão de metas a partir do corpo e do ritmo escolhido.
- *   kcal      gasto de um dia comum (basal + dia a dia + digestão + passos da meta) ± o ritmo
- *   proteína  2,6 g por kg de massa magra (protege o músculo em déficit)
- *   gordura   0,6 g por kg de peso
+ *   kcal      o gasto de um dia comum, pela MESMA conta do resto do app (repouso,
+ *             dia a dia, digestão do que a meta manda comer e os passos da meta),
+ *             mais ou menos o ritmo. Quem come a meta e anda a meta fecha o dia
+ *             no ritmo que escolheu
+ *   proteína  2,6 g por kg de massa magra em déficit (protege o músculo);
+ *             2,2 g mantendo ou ganhando
+ *   gordura   25% das calorias
  *   carbo     o que sobra
- *   água      35 ml por kg
+ *   água      35 ml por kg, entre 1,5 e 4,5 litros
+ *
+ * `ajustes` = os números finos que a pessoa fixou (kcalPorPasso, fatorDiaADia).
+ * Além das metas, devolve `conta`: de onde elas saíram, pra tela poder mostrar.
  */
-export function metasSugeridas({ sexo, pesoKg, alturaCm, idade, bf = null, ritmo = 'manter', passos = PASSOS_PADRAO }) {
-  const corpo = { sexo, pesoKg, alturaCm, idade };
-  const basal = tmbMifflin(corpo);
-  const gasto = basal * (1 + FATOR_DIA_A_DIA) * 1.08 + passos * kcalPorPasso(corpo);
+export function metasSugeridas({ sexo, pesoKg, alturaCm, idade, bf = null, metodo = null, ritmo = 'manter', passos = PASSOS_PADRAO, ajustes = {} }) {
+  const corpo = { sexo, pesoKg, alturaCm, idade, bf, metodo };
   const kgSemana = RITMOS.find((r) => r.id === ritmo)?.kgSemana ?? 0;
-  const piso = sexo === 'f' ? 1200 : 1500;
-  const kcal = Math.max(piso, multiplo(gasto + (kgSemana * KCAL_POR_KG_DE_GORDURA) / 7, 50));
+  const porDia = (kgSemana * KCAL_POR_KG_DE_GORDURA) / 7;
+  const piso = PISO_DE_KCAL[sexo === 'f' ? 'f' : 'm'];
+  const massaMagra = pesoKg * (1 - (bf ?? bfDeurenberg(corpo)));
+  const proteinaIdeal = (kgSemana < 0 ? 2.6 : 2.2) * massaMagra;
 
-  const gordo = bf ?? bfDeurenberg(corpo);
-  const p = multiplo(2.6 * pesoKg * (1 - gordo), 5);
-  const g = multiplo(0.6 * pesoKg, 5);
-  const c = Math.max(50, multiplo((kcal - p * 4 - g * 9) / 4, 5));
+  // os macros que cabem numa meta de calorias (a proteína cede se não couber)
+  const macros = (kcal) => {
+    const g = (kcal * FRACAO_DE_GORDURA) / 9;
+    const p = Math.max(0, Math.min(proteinaIdeal, (kcal * (1 - FRACAO_DE_GORDURA) - CARBO_MINIMO_G * 4) / 4));
+    return { p, g, c: Math.max(CARBO_MINIMO_G, (kcal - p * 4 - g * 9) / 4) };
+  };
+  const gastoComendo = (kcal) => gastoDoDia({ corpo, perfil: ajustes, atividade: { passos }, consumido: { kcal, ...macros(kcal) } }).total;
 
-  return { kcal, p, c, g, aguaMl: multiplo(35 * pesoKg, 50), passos };
+  // A digestão depende do que a meta manda comer, e a meta depende do gasto.
+  // Cada volta erra 8% do erro da anterior: em seis a conta está fechada.
+  let comer = 2000;
+  let pedido = comer; // o que o ritmo pede, antes do piso
+  for (let i = 0; i < 6; i++) {
+    pedido = gastoComendo(comer) + porDia;
+    comer = Math.max(piso, pedido);
+  }
+
+  const kcal = Math.max(piso, multiplo(comer, 50));
+  const m = macros(kcal);
+  // proteína que cedeu pra caber arredonda pra baixo; a ideal, pro múltiplo mais perto
+  const p = m.p < proteinaIdeal ? Math.floor(m.p / 5) * 5 : multiplo(m.p, 5);
+  const g = multiplo(m.g, 5);
+  const c = Math.max(CARBO_MINIMO_G, multiplo((kcal - p * 4 - g * 9) / 4, 5));
+  const gasto = gastoDoDia({ corpo, perfil: ajustes, atividade: { passos }, consumido: { kcal, p, c, g } }).total;
+
+  return {
+    kcal,
+    p,
+    c,
+    g,
+    aguaMl: Math.min(4500, Math.max(1500, multiplo(35 * pesoKg, 50))),
+    passos,
+    conta: {
+      /** quanto o corpo gasta num dia comendo e andando a meta */
+      gasto,
+      /** comer − gastar (negativo = déficit) */
+      saldo: kcal - gasto,
+      /** o que esse saldo dá de peso por semana, em gramas (negativo = perde) */
+      gramasPorSemana: Math.round((((kcal - gasto) * 7) / KCAL_POR_KG_DE_GORDURA) * 100) * 10,
+      /** o ritmo pedido daria menos que o piso: a sugestão parou no piso */
+      noPiso: multiplo(pedido, 50) < piso,
+      piso,
+    },
+  };
 }
 
 /** Refeições do diário, na ordem em que aparecem. */

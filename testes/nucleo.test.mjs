@@ -186,20 +186,64 @@ test('energia: passos dados dentro de um treino registrado não contam duas veze
 
 // ---------- metas ----------
 
-test('metas: sugestão pra quem quer perder 500 g por semana', () => {
+test('metas: a sugestão fecha com a conta de gasto do próprio app', () => {
+  // perder 500 g por semana = comer 550 kcal a menos do que gasta
   const m = metasSugeridas({ ...HOMEM, ritmo: 'perder-05' });
-  perto(m.kcal, 1900, 100);
+  assert.equal(m.kcal, 2000);
   assert.equal(m.p, 170); // 2,6 g por kg de massa magra (64,7 kg)
-  assert.equal(m.g, 50);
+  assert.equal(m.g, 55); // 25% de 2.000 kcal
+  assert.equal(m.c, 205); // o que sobra: (2000 − 680 − 495) / 4
   assert.equal(m.aguaMl, 3000);
-  assert.equal(m.kcal % 50, 0);
-  assert.ok(m.c >= 50);
+  // de mão: 1800 repouso + 180 dia a dia + 310 passos + 251 digestão (170 + 65,6 + 14,85 + 0,5)
+  assert.equal(m.conta.gasto, 2541);
+  assert.equal(m.conta.gasto, gastoDoDia({ corpo: HOMEM, atividade: { passos: 10000 }, consumido: m }).total);
+  assert.equal(m.conta.saldo, -541);
+  assert.equal(m.conta.gramasPorSemana, -490);
+  assert.equal(m.conta.noPiso, false);
+
+  // mantendo: a proteína cai pra 2,2 g por kg de massa magra e o saldo fica perto de zero
+  const manter = metasSugeridas({ ...HOMEM, ritmo: 'manter' });
+  assert.deepEqual([manter.kcal, manter.p, manter.g, manter.c], [2550, 140, 70, 340]);
+  assert.equal(manter.conta.gasto, 2558);
+  perto(manter.conta.saldo, 0, 25);
+
+  // os ajustes finos da pessoa e o BF medido entram na mesma conta
+  const ajustada = metasSugeridas({ ...HOMEM, ritmo: 'manter', ajustes: { kcalPorPasso: 0.04, fatorDiaADia: 0.2 } });
+  assert.equal(ajustada.conta.gasto, gastoDoDia({ corpo: HOMEM, perfil: { kcalPorPasso: 0.04, fatorDiaADia: 0.2 }, atividade: { passos: 10000 }, consumido: ajustada }).total);
+  perto(ajustada.conta.saldo, 0, 25);
+  assert.ok(ajustada.kcal > manter.kcal + 200);
+  const medido = metasSugeridas({ ...HOMEM, bf: 0.24, metodo: 'medido', ritmo: 'perder-05' });
+  assert.equal(medido.conta.gasto, gastoDoDia({ corpo: { ...HOMEM, bf: 0.24, metodo: 'medido' }, atividade: { passos: 10000 }, consumido: medido }).total);
+  perto(medido.conta.saldo, -550, 30);
+
+  // quem não conta passos: a meta sai sem eles
+  const parado = metasSugeridas({ ...HOMEM, ritmo: 'manter', passos: 0 });
+  assert.equal(parado.passos, 0);
+  assert.deepEqual([parado.kcal, parado.p, parado.g, parado.c], [2250, 140, 65, 275]);
+  assert.equal(parado.conta.gasto, 2226); // 1800 + 180 + 246 de digestão (140 + 88 + 17,55 + 0,5), sem passos
 });
 
-test('metas: nunca sugere abaixo do piso e manter fica perto do gasto', () => {
-  assert.equal(metasSugeridas({ sexo: 'f', pesoKg: 45, alturaCm: 150, idade: 60, ritmo: 'perder-1' }).kcal, 1200);
-  const manter = metasSugeridas({ ...HOMEM, ritmo: 'manter' });
-  perto(manter.kcal, 2450, 100);
+test('metas: nunca sugere abaixo do piso, avisa quando parou nele e os macros sempre cabem', () => {
+  const leve = metasSugeridas({ sexo: 'f', pesoKg: 45, alturaCm: 150, idade: 60, ritmo: 'perder-1' });
+  assert.equal(leve.kcal, 1200);
+  assert.equal(leve.conta.noPiso, true);
+  assert.equal(leve.conta.piso, 1200);
+  assert.ok(leve.conta.gramasPorSemana > -200, 'no piso ela perde bem menos que o 1 kg pedido');
+  assert.equal(leve.aguaMl, 1600);
+
+  const homem = metasSugeridas({ ...HOMEM, ritmo: 'perder-1' });
+  assert.equal(homem.kcal, 1500);
+  assert.equal(homem.conta.noPiso, true);
+
+  // gente bem pesada: a água para em 4,5 L e proteína + gordura + carbo não passam das calorias
+  const pesada = metasSugeridas({ sexo: 'f', pesoKg: 150, alturaCm: 165, idade: 40, ritmo: 'perder-1' });
+  assert.equal(pesada.aguaMl, 4500);
+  assert.equal(pesada.conta.noPiso, false);
+  for (const m of [leve, homem, pesada, metasSugeridas({ sexo: 'm', pesoKg: 140, alturaCm: 190, idade: 25, bf: 0.12, ritmo: 'perder-1' })]) {
+    assert.ok(m.p * 4 + m.g * 9 + m.c * 4 <= m.kcal + 10, `macros somam ${m.p * 4 + m.g * 9 + m.c * 4} de ${m.kcal}`);
+    assert.ok(m.c >= 50 && m.p > 0 && m.g >= 30);
+    assert.equal(m.kcal % 50, 0);
+  }
 });
 
 test('metas: a hora decide a refeição e as refeições padrão valem até a pessoa trocar', () => {
