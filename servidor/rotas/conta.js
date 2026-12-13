@@ -21,10 +21,12 @@ export function rotasDeConta(r, { admins }) {
         acesso,
         perfil,
         recursos: {
-          foto: !!servicos.ia?.foto,
-          voz: !!servicos.ia?.voz,
-          texto: !!servicos.ia?.texto,
+          // a IA custa por uso: só o dono vê os botões (as rotas conferem de novo)
+          foto: admin && !!servicos.ia?.foto,
+          voz: admin && !!servicos.ia?.voz,
+          texto: admin && !!servicos.ia?.texto,
           ofensiva: !!servicos.ofensiva,
+          bandecoUrl: servicos.bandecoUrl || null,
         },
       };
     },
