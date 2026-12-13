@@ -35,8 +35,9 @@ export function rotasDeIa(r) {
       return { ...resultado, uso: { hoje: uso.chamadas, teto } };
     } catch (erro) {
       if (!erro?.tipo || !erro?.status) throw erro;
-      // o pedido nem chegou a ser analisado (entrada ruim, serviço fora): devolve a chamada
-      if (erro.status !== 422) {
+      // só devolve a chamada quando o pedido nem chegou a ser analisado (entrada ruim,
+      // serviço fora). Resposta cortada ou demorada já foi processada e cobrada: conta no teto.
+      if (erro.status === 400 || erro.status === 503 || erro.tipo === 'ia-fora' || erro.tipo === 'voz-fora') {
         await repo.alterar(pessoa.id, 'uso-ia', dia, (atual) => (atual ? { ...atual, chamadas: Math.max(0, atual.chamadas - 1), [tipo]: Math.max(0, (atual[tipo] ?? 1) - 1) } : undefined));
       }
       throw new Falha(erro.status, erro.message, { erro: erro.tipo });
