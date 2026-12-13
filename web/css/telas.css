@@ -1121,6 +1121,46 @@ textarea.entrada {
   transition: box-shadow 0.09s linear;
 }
 
+/* ditado pelo navegador: não há volume pra medir, então o anel só respira */
+.ia-mic.pulsa {
+  animation: ia-pulso 1.6s ease-in-out infinite;
+}
+
+@keyframes ia-pulso {
+  0%,
+  100% {
+    box-shadow: 0 0 0 8px rgb(229 72 77 / 0.25);
+  }
+
+  50% {
+    box-shadow: 0 0 0 24px rgb(229 72 77 / 0.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ia-mic.pulsa {
+    animation: none;
+  }
+}
+
+/* o que o navegador vai entendendo, ao vivo */
+.ia-ditado {
+  min-height: 4.4em;
+  max-width: 30ch;
+  font-size: 17px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.ia-ditado.exemplo {
+  color: var(--texto-3);
+}
+
+.ia-ditado-nota {
+  max-width: 34ch;
+  font-size: 13px;
+}
+
 .ia-tempo {
   margin-top: 22px;
   font-size: 30px;
