@@ -1,6 +1,8 @@
 // Partida do app: descobre quem é a pessoa, se ela pode usar e o que mostrar.
 import { api, conta, ErroApi } from './api.js';
+import { vigiarInstalacao } from './instalar.js';
 import { telaEntrar, telaErro, telaEspera } from './telas/entrada.js';
+import { ligarServiceWorker } from './versao.js';
 
 async function iniciar() {
   if (!conta.logado()) return telaEntrar();
@@ -16,4 +18,6 @@ async function iniciar() {
   abrirApp(eu);
 }
 
+vigiarInstalacao(); // o convite de instalar chega logo depois de a página carregar
+ligarServiceWorker();
 iniciar();
