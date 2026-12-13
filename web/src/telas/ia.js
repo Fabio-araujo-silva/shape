@@ -7,6 +7,7 @@ import { api } from '../api.js';
 import { comBotao } from '../avisos.js';
 import { $, gramas, html, num } from '../dom.js';
 import { loja } from '../estado.js';
+import { ouvir, temDitado } from '../fala.js';
 import { abrirFolha } from '../folha.js';
 import { icone } from '../icones.js';
 import { lancar } from './adicionar.js';
@@ -326,17 +327,35 @@ const emBase64 = (blob) =>
 
 const relogio = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
+const SEM_FALA = {
+  bloqueado: ['Sem microfone', 'O navegador bloqueou o microfone. Libere nas permissões do site e tente de novo.'],
+  'sem-microfone': ['Sem microfone', 'Não achei um microfone neste aparelho.'],
+  rede: ['Sem internet', 'O navegador precisa de internet pra transcrever a fala. Confira a conexão e tente de novo.'],
+  nada: ['Não ouvi nada', 'Toque e fale o que comeu, perto do microfone.'],
+  falhou: ['Não deu certo', 'O navegador não conseguiu transcrever agora. Tente de novo ou descreva por texto.'],
+};
+
+/**
+ * A voz tem dois caminhos, e a pessoa não precisa saber qual está usando:
+ *   - o servidor transcreve o áudio gravado (ElevenLabs), quando tem a chave;
+ *   - senão o próprio navegador transcreve enquanto ela fala (ditado).
+ * Nos dois o texto segue pro mesmo modelo e cai na mesma lista de conferir.
+ */
 export function abrirVoz({ refeicao }) {
   let fluxo = null;
   let gravador = null;
   let audio = null; // AudioContext do medidor de volume
+  let ditado = null; // o reconhecedor do navegador, enquanto ouve
   let quadro = 0;
   let tique = 0;
   let cancelado = false;
+  let peloServidor = !!loja.eu?.recursos?.voz;
 
   function soltar() {
     cancelAnimationFrame(quadro);
     clearInterval(tique);
+    ditado?.cancelar();
+    ditado = null;
     if (gravador && gravador.state !== 'inactive') {
       gravador.onstop = null;
       gravador.stop();
@@ -357,19 +376,82 @@ export function abrirVoz({ refeicao }) {
   });
   folha.refeicao = refeicao;
 
-  function semMicrofone(mensagem) {
+  const comecar = () => (peloServidor ? gravar() : ditar());
+
+  function semMicrofone(mensagem, titulo = 'Sem microfone') {
     folha.acoesDaRevisao = null;
-    folha.acoesDaEtapa = { gravar, texto: () => trocarPorTexto(folha) };
-    folha.repintar(html`<p class="vazio"><b>Sem microfone</b>${mensagem}</p>
+    folha.acoesDaEtapa = { gravar: comecar, texto: () => trocarPorTexto(folha) };
+    folha.repintar(html`<p class="vazio"><b>${titulo}</b>${mensagem}</p>
       <div class="folha-acoes">
         <button class="botao largo" data-acao="gravar">${icone('microfone', 20)}Tentar de novo</button>
         ${loja.eu?.recursos?.texto ? html`<button class="botao suave largo" data-acao="texto">Descrever por texto</button>` : ''}
       </div>`);
   }
 
+  /** O navegador transcreve enquanto a pessoa fala; o texto aparece na hora. */
+  function ditar(nota = '') {
+    soltar();
+    if (!temDitado()) return semMicrofone('Este navegador não transcreve fala. Descreva por texto (o microfone do teclado também serve).');
+    folha.acoesDaRevisao = null;
+    folha.titulo('Falar o que comeu');
+    const inicio = performance.now();
+    try {
+      ditado = ouvir({
+        aoTexto: (texto) => {
+          const linha = $('.ia-ditado', folha.corpo);
+          if (!linha) return;
+          linha.textContent = texto;
+          linha.classList.remove('exemplo');
+        },
+        aoFim: (texto) => {
+          soltar();
+          if (!cancelado) analisarFala(texto);
+        },
+        aoErro: (tipo) => {
+          soltar();
+          const [titulo, mensagem] = SEM_FALA[tipo] ?? SEM_FALA.falhou;
+          if (!cancelado) semMicrofone(mensagem, titulo);
+        },
+      });
+    } catch {
+      return semMicrofone('Não consegui ligar o microfone. Toque pra tentar de novo.');
+    }
+
+    folha.acoesDaEtapa = { parar: () => ditado?.parar() };
+    folha.repintar(html`<div class="ia-gravando">
+        <button class="ia-mic pulsa" data-acao="parar" aria-label="Terminar de falar">${icone('parar', 30)}</button>
+        <p class="numero ia-tempo" aria-live="off">0:00</p>
+        <p><b>Fale o que comeu</b></p>
+        <p class="ia-ditado exemplo" aria-live="polite">“Dois ovos mexidos, um pão francês com manteiga e um café com leite.”</p>
+        <p class="fraco ia-ditado-nota">${nota || 'Quem transcreve é o seu navegador, enquanto você fala.'}</p>
+      </div>
+      <div class="folha-acoes"><button class="botao largo" data-acao="parar">${icone('certo', 20)}Pronto</button></div>`);
+
+    const tempo = $('.ia-tempo', folha.corpo);
+    tique = setInterval(() => {
+      const s = (performance.now() - inicio) / 1000;
+      if (tempo?.isConnected) tempo.textContent = `${relogio(s)}${s > MAX_DE_FALA_S - 10 ? ` de ${relogio(MAX_DE_FALA_S)}` : ''}`;
+      if (s >= MAX_DE_FALA_S) ditado?.parar();
+    }, 250);
+    return undefined;
+  }
+
+  async function analisarFala(transcricao) {
+    pintarEspera(folha, { texto: 'Entendendo o que você disse…' });
+    const pedir = (texto) => api('POST', '/ia/texto', { texto, falado: true }).then((r) => ({ ...r, transcricao }));
+    try {
+      const dados = await pedir(transcricao);
+      if (cancelado) return;
+      mostrarRevisao(folha, { dados, refeicao, refazer: (correcao) => pedir(`${transcricao}. Correção: ${correcao}`), aoTentarDeNovo: comecar });
+    } catch (erro) {
+      if (cancelado) return;
+      pintarFalha(folha, { erro, tentar: () => analisarFala(transcricao), outra: comecar, rotuloDaOutra: 'Falar de novo' });
+    }
+  }
+
   async function gravar() {
     soltar();
-    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return semMicrofone('Este navegador não grava áudio. Descreva por texto.');
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return temDitado() ? ditar() : semMicrofone('Este navegador não grava áudio. Descreva por texto.');
     folha.acoesDaRevisao = null;
     folha.titulo('Falar o que comeu');
     folha.acoesDaEtapa = {};
@@ -446,18 +528,22 @@ export function abrirVoz({ refeicao }) {
       if (base64.length > LIMITE_DO_ENVIO) throw new Error('O áudio ficou grande demais. Grave uma fala mais curta.');
       const dados = await api('POST', '/ia/voz', { audio: base64, tipo: blob.type || 'audio/webm' });
       if (cancelado) return;
-      mostrarRevisao(folha, { dados, refeicao, refazer: (correcao) => api('POST', '/ia/texto', { texto: `${dados.transcricao}. Correção: ${correcao}` }).then((r) => ({ ...r, transcricao: dados.transcricao })), aoTentarDeNovo: gravar });
+      mostrarRevisao(folha, { dados, refeicao, refazer: (correcao) => api('POST', '/ia/texto', { texto: `${dados.transcricao}. Correção: ${correcao}`, falado: true }).then((r) => ({ ...r, transcricao: dados.transcricao })), aoTentarDeNovo: comecar });
     } catch (erro) {
       if (cancelado) return;
-      pintarFalha(folha, { erro, tentar: () => enviar(blob), outra: gravar, rotuloDaOutra: 'Gravar de novo' });
+      // a transcrição do servidor caiu (chave vencida, serviço desligado): o navegador assume daqui pra frente
+      if (['voz-chave', 'ia-desligada'].includes(erro?.erro) && temDitado()) {
+        peloServidor = false;
+        ditar('A transcrição do servidor está fora do ar. Fale de novo: desta vez quem transcreve é o seu navegador.');
+        return;
+      }
+      pintarFalha(folha, { erro, tentar: () => enviar(blob), outra: comecar, rotuloDaOutra: 'Gravar de novo' });
     }
   }
 
-  gravar();
+  comecar();
   return folha;
 }
-
-export const temVoz = () => !!navigator.mediaDevices?.getUserMedia && !!window.MediaRecorder;
 
 /** Mostra quanto da IA já foi usado hoje (no menu Mais). */
 export async function usoDeHoje() {
