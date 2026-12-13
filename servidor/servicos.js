@@ -12,7 +12,12 @@ import { criarClienteHevy } from './hevy.js';
 import { criarIa } from './ia.js';
 import { criarClienteOff } from './off.js';
 
+/** Valor de variável de ambiente sem espaços nem aspas em volta (erro comum ao colar no painel). */
+const limpo = (v) => String(v ?? '').trim().replace(/^(["'])(.*)\1$/, '$2').trim() || null;
+
 export function criarServicos(env = {}) {
+  const chaveClaude = limpo(env.ANTHROPIC_API_KEY);
+  const chaveEleven = limpo(env.ELEVENLABS_API_KEY);
   return {
     /** Segredo do próprio app: cifra a chave do Hevy de cada pessoa no banco. */
     segredo: env.SHAPE_SEGREDO || null,
@@ -20,8 +25,8 @@ export function criarServicos(env = {}) {
     hevy: criarClienteHevy(),
     /** Open Food Facts: produtos de mercado pelo nome ou código de barras. */
     off: criarClienteOff(),
-    ia: env.ANTHROPIC_API_KEY
-      ? { ...criarIa({ chaveClaude: env.ANTHROPIC_API_KEY, chaveEleven: env.ELEVENLABS_API_KEY || null, modelo: env.SHAPE_IA_MODELO || undefined }), teto: Number(env.SHAPE_IA_TETO) > 0 ? Math.round(Number(env.SHAPE_IA_TETO)) : undefined }
+    ia: chaveClaude
+      ? { ...criarIa({ chaveClaude, chaveEleven, modelo: limpo(env.SHAPE_IA_MODELO) ?? undefined }), teto: Number(env.SHAPE_IA_TETO) > 0 ? Math.round(Number(env.SHAPE_IA_TETO)) : undefined }
       : null,
     bandecoUrl: /^https:\/\/[\w.-]+(\/[\w./-]*)?$/.test(env.SHAPE_BANDECO_URL ?? '') ? env.SHAPE_BANDECO_URL.replace(/\/+$/, '') : null,
     ofensiva: null,
