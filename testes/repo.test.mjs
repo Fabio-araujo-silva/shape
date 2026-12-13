@@ -52,9 +52,9 @@ for (const [nome, fabrica] of Object.entries(fabricas)) {
   test(`${nome}: alterar devolvendo undefined não muda e null apaga`, async () => {
     const repo = await fabrica();
     const a = await repo.pessoaDoToken(ANA);
-    await repo.alterar(a.id, 'perfil', '', () => ({ alturaCm: 180 }));
-    assert.deepEqual(await repo.alterar(a.id, 'perfil', '', () => undefined), { alturaCm: 180 });
-    assert.deepEqual(await repo.ler(a.id, 'perfil', ''), { alturaCm: 180 });
+    await repo.alterar(a.id, 'perfil', '', () => ({ alturaCm: 176 }));
+    assert.deepEqual(await repo.alterar(a.id, 'perfil', '', () => undefined), { alturaCm: 176 });
+    assert.deepEqual(await repo.ler(a.id, 'perfil', ''), { alturaCm: 176 });
     assert.equal(await repo.alterar(a.id, 'perfil', '', () => null), null);
     assert.equal(await repo.ler(a.id, 'perfil', ''), null);
   });
