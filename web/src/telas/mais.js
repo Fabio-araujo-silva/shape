@@ -6,6 +6,7 @@ import { delegar, gramas, html, litros, num, pintar } from '../dom.js';
 import { loja } from '../estado.js';
 import { confirmar } from '../folha.js';
 import { icone } from '../icones.js';
+import { assinarInstalacao, instalar, jeitoDeInstalar } from '../instalar.js';
 
 function linha({ acao, icone: nome, titulo, detalhe, selo = null }) {
   return html`<button class="linha" data-acao="${acao}">
@@ -49,6 +50,14 @@ export function montar(raiz) {
           ${linha({ acao: 'ofensiva', icone: 'raio', titulo: 'Ofensiva', detalhe: rec.ofensiva ? (p.integracoes?.ofensiva ? 'ligada: seus hábitos são marcados sozinhos' : 'desligada') : 'não configurada neste servidor' })}
         </div>
       </section>
+
+      ${MODO !== 'local' && jeitoDeInstalar()
+        ? html`<section class="cartao">
+            <div class="lista">
+              ${linha({ acao: 'instalar', icone: 'celular', titulo: 'Instalar no celular', detalhe: 'abre pelo ícone, em tela cheia e mais rápido' })}
+            </div>
+          </section>`
+        : ''}
 
       ${c.admin && MODO === 'nuvem'
         ? html`<section class="cartao">
@@ -97,6 +106,15 @@ export function montar(raiz) {
         repintar();
       },
     }),
+    instalar: async () => {
+      if (jeitoDeInstalar() === 'ios') return abrir(() => import('./instalar.js'), 'abrirInstalarNoIos')();
+      try {
+        await instalar(); // o navegador mostra a própria janela de confirmação
+      } catch (erro) {
+        avisarErro(erro);
+      }
+      return repintar();
+    },
     sair: async () => {
       if (MODO === 'nuvem' && !(await confirmar({ titulo: 'Sair da conta?', texto: 'Você volta pra tela de entrada. Seus dados continuam guardados.', sim: 'Sair' }))) return;
       conta.sair();
@@ -121,8 +139,14 @@ export function montar(raiz) {
       .catch(() => {});
   }
 
+  // o convite do navegador pode chegar (ou ser usado) com a aba aberta
+  const pararDeOuvir = assinarInstalacao(repintar);
+
   return {
     atualizar: repintar,
-    desmontar: soltar,
+    desmontar: () => {
+      pararDeOuvir();
+      soltar();
+    },
   };
 }
