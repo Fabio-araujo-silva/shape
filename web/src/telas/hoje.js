@@ -18,6 +18,9 @@ const MACROS = [
 
 export const copoDe = (perfil) => perfil?.copoMl || COPO_PADRAO_ML;
 
+/** "Ovo, de galinha, inteiro, cozido" → "Ovo": a tabela separa por vírgula, e a prévia da refeição também. */
+export const nomeCurto = (nome) => String(nome ?? '').split(',')[0].replace(/\s*\(.*\)\s*$/, '').trim();
+
 function cartaoCalorias(r) {
   if (r.metas.kcal == null) {
     return html`<section class="cartao vazio"><b>Defina suas metas</b>Com a meta de calorias o painel mostra quanto ainda resta no dia.
@@ -175,7 +178,7 @@ function cartaoRefeicoes(e, perfil) {
     <div class="lista">
       ${grupos.map(
         (g) => html`<div class="linha">
-          <a class="miolo" href="#/diario"><b>${g.nome}</b><small>${g.itens.length ? `${g.itens.length} ${g.itens.length === 1 ? 'item' : 'itens'} · ${g.itens.map((i) => i.nome).join(', ')}` : 'nada ainda'}</small></a>
+          <a class="miolo" href="#/diario"><b>${g.nome}</b><small>${g.itens.length ? `${g.itens.length} ${g.itens.length === 1 ? 'item' : 'itens'} · ${g.itens.map((i) => nomeCurto(i.nome)).join(', ')}` : 'nada ainda'}</small></a>
           <span class="valor">${g.itens.length ? html`${num(g.totais.kcal)} <small>kcal</small>` : ''}</span>
           <button class="redondo mais-p" data-acao="adicionar-em" data-refeicao="${g.id}" aria-label="Adicionar em ${g.nome}">${icone('mais', 22)}</button>
         </div>`,
