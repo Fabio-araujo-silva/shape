@@ -1,0 +1,21 @@
+// Monta o app: todas as rotas num roteador só. Não depende de Node nem de
+// navegador (o modo demonstração importa este mesmo arquivo).
+import { criarRoteador, lerAdmins } from './roteador.js';
+import { rotasDeConta } from './rotas/conta.js';
+
+export const ADMINS_PADRAO = 'araujo.fabio@usp.br';
+
+/**
+ * opcoes = { repo, admins: Set<string>, servicos, agora }
+ * → { despachar(pedido, pessoa) }
+ */
+export function criarApp({ repo, admins = lerAdmins(ADMINS_PADRAO), servicos = {}, agora = () => new Date() }) {
+  const r = criarRoteador();
+  rotasDeConta(r, { admins });
+
+  return {
+    repo,
+    admins,
+    despachar: (pedido, pessoa) => r.despachar(pedido, { repo, pessoa, admins, servicos, agora }),
+  };
+}
