@@ -24,10 +24,17 @@ function valor(v) {
   return esc(v);
 }
 
-/** Modelo com escape automático: html`<b>${nome}</b>` */
+/**
+ * Modelo com escape automático: html`<b>${nome}</b>`
+ * Booleano solto some (pra escrever `${tem && html`…`}`); dentro de um
+ * atributo vira texto: aria-pressed="${ativo}" sai "true" ou "false".
+ */
 export function html(partes, ...valores) {
   let saida = partes[0];
-  for (let i = 0; i < valores.length; i++) saida += valor(valores[i]) + partes[i + 1];
+  for (let i = 0; i < valores.length; i++) {
+    const v = valores[i];
+    saida += (typeof v === 'boolean' && /=\s*["']$/.test(partes[i]) ? String(v) : valor(v)) + partes[i + 1];
+  }
   return new Marcacao(saida);
 }
 
@@ -81,11 +88,15 @@ export const gramas = (n) => (Number.isFinite(n) ? (Math.abs(n) >= 10 ? NF[0].fo
 /** 950 → "950 ml"; 2850 → "2,85 L" */
 export const litros = (ml) => (ml >= 1000 ? `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(ml / 1000)} L` : `${num(ml)} ml`);
 
-/** Lê número digitado à brasileira: "1.234,5" ou "1234.5" → 1234.5 */
+/**
+ * Lê número digitado à brasileira: "1.234,5" → 1234.5, "10.000" → 10000 (ponto
+ * de milhar, como o app mesmo mostra) e "84.5" → 84.5 (ponto de quem digitou decimal).
+ */
 export function lerNumero(texto) {
   const t = String(texto ?? '').trim().replace(/\s/g, '');
   if (!t) return null;
-  const n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t);
+  const limpo = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : /^-?\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t;
+  const n = Number(limpo);
   return Number.isFinite(n) ? n : null;
 }
 
