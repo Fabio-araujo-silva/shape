@@ -1,7 +1,7 @@
 // Folhas: painéis que sobem de baixo (adicionar comida, marcar treino, editar).
 // Cada folha entra no histórico do navegador, então o botão "voltar" do
 // celular fecha a folha em vez de sair do app.
-import { delegar, pintar } from './dom.js';
+import { delegar, html, pintar } from './dom.js';
 import { icone } from './icones.js';
 
 const pilha = [];
@@ -103,7 +103,8 @@ export function confirmar({ titulo, texto = '', sim = 'Confirmar', perigo = fals
     let resposta = false;
     const folha = abrirFolha({
       titulo,
-      conteudo: `<p class="suave folha-texto"></p><div class="folha-acoes"><button class="botao ${perigo ? 'perigo' : ''} largo" data-acao="sim"></button><button class="botao suave largo" data-acao="fechar-folha">Cancelar</button></div>`,
+      // pelo html``: texto comum é escapado na hora de pintar e os botões não existiriam
+      conteudo: html`<p class="suave folha-texto"></p><div class="folha-acoes"><button class="botao ${perigo ? 'perigo' : ''} largo" data-acao="sim"></button><button class="botao suave largo" data-acao="fechar-folha">Cancelar</button></div>`,
       acoes: {
         sim: () => {
           resposta = true;
