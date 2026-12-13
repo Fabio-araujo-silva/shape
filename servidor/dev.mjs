@@ -2,6 +2,10 @@
 // em cima do repositório em memória, gravado em dados-locais/estado.json.
 // Não tem login: você entra como SHAPE_DEV_EMAIL (padrão voce@local), que é
 // o dono aqui. Nada do que está neste arquivo vai pra versão publicada.
+//
+// Sem chave de IA, SHAPE_IA_DE_MENTIRA=1 liga foto, voz e texto com uma
+// resposta fixa (pra mexer nas telas sem gastar).
+import { randomBytes } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
@@ -32,10 +36,19 @@ function gravar(estado) {
   }, 300);
 }
 
+const servicos = criarServicos(process.env);
+if (!servicos.ia && process.env.SHAPE_IA_DE_MENTIRA) servicos.ia = (await import('./ia-de-mentira.js')).criarIaDeMentira();
+// a chave do Hevy é guardada cifrada: sem SHAPE_SEGREDO, usa um segredo só desta máquina
+if (!servicos.segredo) {
+  const arquivoDoSegredo = join(PASTA, 'segredo.txt');
+  if (!existsSync(arquivoDoSegredo)) writeFileSync(arquivoDoSegredo, randomBytes(32).toString('hex'));
+  servicos.segredo = readFileSync(arquivoDoSegredo, 'utf8').trim();
+}
+
 const app = criarApp({
   repo: criarRepoMemoria({ inicial, aoMudar: gravar }),
   admins: lerAdmins(EMAIL),
-  servicos: criarServicos(process.env),
+  servicos,
 });
 const api = criarTratador({ app, hashDaChave: sha256Hex, devEmail: EMAIL });
 
@@ -66,5 +79,5 @@ function estatico(req, res) {
 }
 
 createServer((req, res) => (req.url.startsWith('/api') ? api(req, res) : estatico(req, res))).listen(PORTA, '127.0.0.1', () => {
-  console.log(`Shape local: http://localhost:${PORTA}  (você é ${EMAIL}; dados em ${ARQUIVO})`);
+  console.log(`Shape local: http://localhost:${PORTA}  (você é ${EMAIL}; dados em ${ARQUIVO}${servicos.ia ? (process.env.ANTHROPIC_API_KEY ? '; IA ligada' : '; IA de mentira') : ''})`);
 });
