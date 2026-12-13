@@ -345,6 +345,16 @@ test('diário: somar o exercício à meta só soma o que passa da meta de passos
   assert.deepEqual(dia({ passos: 12000, treinos: [{ kcal: 300 }] }, { metas: { kcal: 2100, passos: 10000 } }), [673, 0, 2100]);
 });
 
+test('diário: sem idade (e sem BF medido) não inventa gasto; com BF medido a idade não faz falta', () => {
+  const doc = { lancamentos: [], passos: 5000, treinos: [{ kcal: 200 }] };
+  const semIdade = resumoDoDia({ doc, perfil: {}, corpo: { ...HOMEM, idade: null } });
+  assert.equal(semIdade.gasto, null);
+  assert.equal(semIdade.saldo, null);
+  assert.equal(semIdade.exercicio, 200);
+  const medido = resumoDoDia({ doc, perfil: {}, corpo: { ...HOMEM, idade: null, bf: 0.24, metodo: 'medido' } });
+  assert.equal(medido.gasto.formula, 'katch');
+});
+
 test('diário: dia vazio não bate meta de calorias e não conta como registrado', () => {
   const r = resumoDoDia({ doc: null, perfil: { metas: { kcal: 2200 } }, corpo: HOMEM });
   assert.equal(r.restante, 2200);

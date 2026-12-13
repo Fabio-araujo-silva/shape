@@ -160,7 +160,9 @@ export function resumoDoDia({ doc, perfil, corpo }) {
   const d = doc ?? diaVazio();
   const metas = perfil?.metas ?? {};
   const consumido = totais(d.lancamentos);
-  const gasto = corpo ? gastoDoDia({ corpo, perfil, atividade: d, consumido }) : null;
+  // sem idade o repouso de Mifflin sairia como o de um recém-nascido: melhor não dar número
+  const daPraGastar = !!corpo && (corpo.idade != null || (corpo.metodo === 'medido' && corpo.bf > 0));
+  const gasto = daPraGastar ? gastoDoDia({ corpo, perfil, atividade: d, consumido }) : null;
   const exercicio = gasto?.exercicio ?? Math.round((d.treinos ?? []).reduce((s, t) => s + (Number(t.kcal) || 0), 0));
   const soma = perfil?.somarExercicio === true;
   const naMeta = soma && gasto && metas.passos > 0 ? Math.round(metas.passos * gasto.porPasso) : 0;
