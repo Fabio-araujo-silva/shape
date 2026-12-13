@@ -57,6 +57,6 @@ export function rotasDeIa(r) {
   // { audio: base64, tipo: 'audio/webm' }
   r.em('POST /ia/voz', (c) => usar(c, 'voz', (voz) => voz({ audio: c.corpo.audio, tipo: String(c.corpo.tipo ?? '') })));
 
-  // { texto }
-  r.em('POST /ia/texto', (c) => usar(c, 'texto', (texto) => texto({ texto: c.corpo.texto })));
+  // { texto, falado? } — `falado` marca o que veio do ditado do navegador (entra no diário como voz)
+  r.em('POST /ia/texto', (c) => usar(c, 'texto', (texto) => texto({ texto: c.corpo.texto, origem: c.corpo.falado === true ? 'voz' : 'texto' })));
 }
