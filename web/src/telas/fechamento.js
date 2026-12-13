@@ -7,10 +7,11 @@ import { abrirFolha } from '../folha.js';
 import { icone } from '../icones.js';
 import { parcelasDoGasto } from './hoje.js';
 
-function meta(ok, texto, detalhe) {
+// `pendente` = o dia ainda não acabou e esta meta ainda pode ser batida (ou perdida)
+function meta(ok, texto, detalhe, { pendente = false, estado = null } = {}) {
   return html`<div class="linha">
-    <span class="bolha ${ok ? 'feita' : ''}">${icone(ok ? 'certo' : 'fechar', 20)}</span>
-    <span class="miolo"><b>${texto}</b><small>${ok ? 'batida' : 'não batida'} · ${detalhe}</small></span>
+    <span class="bolha ${ok && !pendente ? 'feita' : ''}">${icone(pendente ? 'relogio' : ok ? 'certo' : 'fechar', 20)}</span>
+    <span class="miolo"><b>${texto}</b><small>${estado ?? (ok ? 'batida' : 'não batida')} · ${detalhe}</small></span>
   </div>`;
 }
 
@@ -28,12 +29,18 @@ function modelo() {
   const deficit = r.saldo < 0;
   // sem comida lançada o "déficit" é só o gasto: não dá pra comemorar nem converter em gordura
   const semComida = !e.doc.lancamentos?.length;
+  // com o dia aberto, o que falta ainda pode ser batido; e "comer até a meta" só se decide no fim
+  const aberto = ehHoje && !fechado;
+  const falta = (ok) => (aberto && !ok ? { pendente: true, estado: 'ainda não' } : {});
   const metas = [];
-  if (r.metas.kcal != null) metas.push(meta(r.batidas.kcal, 'Calorias', `${num(r.consumido.kcal)} de ${num(r.disponivel)} kcal`));
-  if (r.metas.p != null) metas.push(meta(r.batidas.proteina, 'Proteína', `${gramas(r.consumido.p)} de ${gramas(r.metas.p)} g`));
-  if (r.agua.meta != null) metas.push(meta(r.batidas.agua, 'Água', `${litros(r.agua.ml)} de ${litros(r.agua.meta)}`));
-  if (r.passos.meta) metas.push(meta(r.batidas.passos, 'Passos', `${num(r.passos.n)} de ${num(r.passos.meta)}`));
-  metas.push(meta(r.batidas.treino, 'Treino', r.batidas.treino ? e.doc.treinos.map((t) => t.nome).join(', ') : 'nenhum treino marcado'));
+  if (r.metas.kcal != null) {
+    const naMeta = aberto && r.restante >= 0 ? { pendente: true, estado: semComida ? 'nada lançado ainda' : 'dentro da meta até agora' } : {};
+    metas.push(meta(r.batidas.kcal, 'Calorias', `${num(r.consumido.kcal)} de ${num(r.disponivel)} kcal`, naMeta));
+  }
+  if (r.metas.p != null) metas.push(meta(r.batidas.proteina, 'Proteína', `${gramas(r.consumido.p)} de ${gramas(r.metas.p)} g`, falta(r.batidas.proteina)));
+  if (r.agua.meta != null) metas.push(meta(r.batidas.agua, 'Água', `${litros(r.agua.ml)} de ${litros(r.agua.meta)}`, falta(r.batidas.agua)));
+  if (r.passos.meta) metas.push(meta(r.batidas.passos, 'Passos', `${num(r.passos.n)} de ${num(r.passos.meta)}`, falta(r.batidas.passos)));
+  metas.push(meta(r.batidas.treino, 'Treino', r.batidas.treino ? e.doc.treinos.map((t) => t.nome).join(', ') : 'nenhum treino marcado', falta(r.batidas.treino)));
 
   return html`<p class="suave">${diaPorExtenso(loja.dia)}</p>
     <div>
