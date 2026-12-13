@@ -37,7 +37,7 @@ export function abrirMetas() {
 
       <div class="bloco">
         <button type="button" class="chave" role="switch" aria-checked="${soma}" data-acao="soma">
-          <span><b>Somar o exercício à meta</b><small>Como nos contadores de calorias: treinou e andou, pode comer mais. Desligado, a meta de calorias é fixa.</small></span><i></i>
+          <span><b>Somar o exercício à meta</b><small>Treinou ou andou além da meta de passos, pode comer mais (a meta de calorias já conta com esses passos). Desligado, a meta de calorias é fixa.</small></span><i></i>
         </button>
       </div>
 
