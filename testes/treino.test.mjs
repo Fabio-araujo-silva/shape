@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { enxugarCsv, lerCsv, medidaDoHevy, modelosDoHevy, rotinaDoHevy, treinoDoHevy, treinosDoCsv } from '../nucleo/hevy.js';
-import { ativacoes, classeDoExercicio, gastoDoTreino, gastoPorTempo, GRUPOS, gruposPeloNome, MODELOS, montarTreino, normalizarExercicio, somarVolumes, volumePorGrupo } from '../nucleo/treino.js';
+import { ativacoes, classeDoExercicio, gastoDoTreino, gastoPorTempo, GRUPOS, gruposPeloNome, MAX_KCAL_DO_TREINO, MODELOS, montarTreino, normalizarExercicio, passosPorTempo, somarVolumes, volumePorGrupo } from '../nucleo/treino.js';
 
 const perto = (a, b, margem) => assert.ok(Math.abs(a - b) <= margem, `${a} devia estar a ${margem} de ${b}`);
 const series = (n, reps, extra = {}) => Array.from({ length: n }, () => ({ tipo: 'normal', reps, ...extra }));
@@ -146,6 +146,88 @@ test('gasto: cardio por distância (corrida) e por tempo (bike), e sem peso não
   perto(bike.kcal, 5.8 * 85, 2);
   assert.equal(gastoDoTreino(PUSH, {}).kcal, 0);
   assert.equal(gastoPorTempo({ pesoKg: 85, minutos: 60, intensidade: 'moderada' }), 340);
+});
+
+const cardio = (titulo, serie) => [normalizarExercicio({ titulo, primario: 'cardio', series: Array.isArray(serie) ? serie : [serie] })];
+const HOMEM = { pesoKg: 85, alturaCm: 176, sexo: 'm' };
+
+test('cardio a pé: o treino diz quantos passos o relógio contou nele', () => {
+  // 5 km andando: 0,5 kcal por kg por km; passos = distância ÷ passada (0,415 × 1,76 m)
+  const caminhada = gastoDoTreino(cardio('Walking', { m: 5000, seg: 3600 }), HOMEM);
+  assert.equal(caminhada.kcal, 213);
+  assert.equal(caminhada.passos, 6846);
+  // correndo a passada é outra: vale a cadência (165 passos por minuto)
+  const corrida = gastoDoTreino(cardio('Running', { m: 5000, seg: 1800 }), HOMEM);
+  assert.equal(corrida.kcal, 383);
+  assert.equal(corrida.passos, 4950);
+  // só o tempo: 110 passos por minuto andando
+  assert.equal(gastoDoTreino(cardio('Caminhada', { seg: 3600 }), HOMEM).passos, 6600);
+  // bicicleta, remo e natação não dão passo; musculação também não
+  assert.equal(gastoDoTreino(cardio('Cycling', { seg: 3600 }), HOMEM).passos, 0);
+  assert.equal(gastoDoTreino(cardio('Rowing Machine', { seg: 1200 }), HOMEM).passos, 0);
+  assert.equal(gastoDoTreino(PUSH, HOMEM).passos, 0);
+  // o treino gravado só carrega o campo quando tem passo
+  assert.equal(montarTreino({ nome: 'Corrida', origem: 'hevy', exercicios: cardio('Running', { m: 5000, seg: 1800 }), ...HOMEM }).passos, 4950);
+  assert.equal('passos' in montarTreino({ nome: 'Push', origem: 'modelo', exercicios: PUSH, ...HOMEM }), false);
+});
+
+test('esteira: o ritmo diz se foi caminhada ou corrida', () => {
+  // 2,5 km em 30 min = 5 km/h: caminhada (0,5 kcal/kg/km)
+  const andando = gastoDoTreino(cardio('Treadmill', { m: 2500, seg: 1800 }), HOMEM);
+  assert.equal(andando.kcal, 106);
+  assert.equal(andando.passos, 3423);
+  // 5 km em 30 min = 10 km/h: corrida (0,9 kcal/kg/km)
+  const correndo = gastoDoTreino(cardio('Esteira', { m: 5000, seg: 1800 }), HOMEM);
+  assert.equal(correndo.kcal, 383);
+  assert.equal(correndo.passos, 4950);
+  // só o tempo: caminhada rápida (4,3 MET), e não corrida
+  const soTempo = gastoDoTreino(cardio('Treadmill', { seg: 1800 }), HOMEM);
+  assert.equal(soTempo.kcal, 140);
+  assert.equal(soTempo.passos, 3300);
+});
+
+test('cardio: número absurdo digitado não vira gasto absurdo', () => {
+  // 5.000.000 m numa série (era pra ser 5.000): para em 60 km e em 4 horas
+  const metros = gastoDoTreino(cardio('Treadmill', { m: 5000000 }), HOMEM);
+  assert.ok(metros.kcal <= 2550, `kcal = ${metros.kcal}`);
+  assert.equal(metros.duracaoMin, 240);
+  // 72.000 s de bicicleta num treino que durou 60 min: vale a hora que o treino durou
+  const segundos = gastoDoTreino(cardio('Cycling', { seg: 72000 }), { ...HOMEM, duracaoMin: 60 });
+  perto(segundos.kcal, 5.8 * 85, 1);
+  // nada passa do teto de um treino, que é o mesmo da correção à mão
+  const tudo = gastoDoTreino(Array.from({ length: 12 }, () => cardio('Running', { m: 60000, seg: 14400 })[0]), HOMEM);
+  assert.equal(tudo.kcal, MAX_KCAL_DO_TREINO);
+  assert.equal(gastoPorTempo({ pesoKg: 250, minutos: 600, intensidade: 'maxima' }), MAX_KCAL_DO_TREINO);
+});
+
+test('cardio sem tempo anotado: usa a distância, as repetições ou o que sobrou do relógio', () => {
+  // 20 km de bike sem tempo: 1 h a 20 km/h
+  perto(gastoDoTreino(cardio('Cycling', { m: 20000 }), HOMEM).kcal, 5.8 * 85, 1);
+  // corda por repetições: 200 pulos a 120 por minuto = 100 s a 11 MET
+  assert.equal(gastoDoTreino(cardio('Jump Rope', { reps: 200 }), HOMEM).kcal, 24);
+  // só o nome, num treino que durou 45 min: o cardio fica com os 45 min
+  const soNome = gastoDoTreino(cardio('Cycling', {}), { ...HOMEM, duracaoMin: 45 });
+  perto(soNome.kcal, 5.8 * 85 * 0.75, 1);
+  // sem tempo em lugar nenhum não tem o que contar (e não quebra)
+  assert.equal(gastoDoTreino(cardio('Cycling', {}), HOMEM).kcal, 0);
+  // junto com musculação, o cardio sem tempo só pega o que sobra depois das séries e do descanso
+  const misto = gastoDoTreino([...PUSH, ...cardio('Elliptical', {})], { ...HOMEM, duracaoMin: 90 });
+  const soPush = gastoDoTreino(PUSH, { ...HOMEM, duracaoMin: 90 });
+  assert.ok(misto.partes.cardio > 0 && misto.partes.cardio < 4 * 85 * 0.75, `cardio = ${misto.partes.cardio}`);
+  assert.ok(misto.kcal > soPush.kcal - 40);
+});
+
+test('atividade lançada à mão: caminhada, corrida e jogo carregam passos; o resto não', () => {
+  assert.equal(passosPorTempo({ nome: 'Caminhada no parque', minutos: 60 }), 6600);
+  assert.equal(passosPorTempo({ nome: 'Corrida', minutos: 30 }), 4950);
+  assert.equal(passosPorTempo({ nome: 'Futebol', minutos: 90 }), 7200);
+  assert.equal(passosPorTempo({ nome: 'Natação', minutos: 60 }), 0);
+  assert.equal(passosPorTempo({ nome: 'Bike', minutos: 60 }), 0);
+  assert.equal(passosPorTempo({ nome: 'Musculação', minutos: 60 }), 0);
+  assert.equal(passosPorTempo({ nome: 'Andar de bicicleta', minutos: 60 }), 0);
+  assert.equal(passosPorTempo({ nome: 'Esteira', minutos: 30 }), 3300);
+  assert.equal(passosPorTempo({ nome: 'Corrida na esteira', minutos: 30 }), 4950);
+  assert.equal(passosPorTempo({ nome: 'Remo', minutos: 30 }), 0);
 });
 
 test('modelos prontos: todo modelo tem gasto e acende alguma coisa', () => {
