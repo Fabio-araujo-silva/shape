@@ -1,0 +1,17 @@
+{
+  "name": "shape",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Diário de dieta, água e gasto do dia com o seu corpo em 3D.",
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
