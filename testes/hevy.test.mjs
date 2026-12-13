@@ -27,7 +27,7 @@ function hevyFalso({ treinos = 12 } = {}) {
     '/v1/routines': (u) => pagina([{ id: 'r1', title: 'Push 1', folder_id: 1, exercises: [{ ...SUPINO, rest_seconds: 180, sets: SUPINO.sets.map((s) => ({ ...s, reps: null, rep_range: { start: 6, end: 8 } })) }, { ...LATERAL, rest_seconds: 60 }] }], 'routines', u),
     '/v1/workouts': (u) => pagina(feitos, 'workouts', u),
     '/v1/exercise_templates': (u) => pagina([{ id: 'A1', title: 'Bench Press (Barbell)', primary_muscle_group: 'chest', secondary_muscle_groups: ['triceps', 'shoulders'] }, { id: 'C3', title: 'Lateral Raise (Dumbbell)', primary_muscle_group: 'shoulders', secondary_muscle_groups: [] }, { id: 'Z9', title: 'Nunca usado', primary_muscle_group: 'calves', secondary_muscle_groups: [] }], 'exercise_templates', u),
-    '/v1/body_measurements': (u) => pagina([{ date: '2026-12-10', weight_kg: 101.5, fat_percent: 27 }, { date: DIA, weight_kg: 99 }], 'body_measurements', u),
+    '/v1/body_measurements': (u) => pagina([{ date: '2026-12-10', weight_kg: 84, fat_percent: 24 }, { date: DIA, weight_kg: 83.5 }], 'body_measurements', u),
   };
   const buscar = async (endereco, opcoes) => {
     const url = new URL(endereco);
@@ -52,8 +52,8 @@ async function montar(opcoes) {
     assert.equal(r.status, 200, JSON.stringify(r.corpo));
     return r.corpo;
   };
-  await ok('PUT', '/perfil', { sexo: 'm', nascimento: '2004-05-06', alturaCm: 180 });
-  await ok('PUT', `/medidas/${DIA}`, { pesoKg: 103 });
+  await ok('PUT', '/perfil', { sexo: 'm', nascimento: '1995-08-20', alturaCm: 176 });
+  await ok('PUT', `/medidas/${DIA}`, { pesoKg: 85 });
   return { repo, pedir, ok, pedidos: falso.pedidos };
 }
 
@@ -88,8 +88,8 @@ test('hevy: conectar traz rotinas, os treinos feitos (paginados) e as medidas, s
   assert.equal(pedidos.filter((p) => p.startsWith('/v1/workouts')).length, 3);
 
   const medidas = (await ok('GET', '/medidas')).medidas;
-  assert.equal(medidas.find((m) => m.dia === '2026-12-10').bf, 0.27);
-  assert.equal(medidas.find((m) => m.dia === DIA).pesoKg, 103);
+  assert.equal(medidas.find((m) => m.dia === '2026-12-10').bf, 0.24);
+  assert.equal(medidas.find((m) => m.dia === DIA).pesoKg, 85);
 
   // a segunda sincronização não busca os modelos de novo
   const antes = pedidos.filter((p) => p.startsWith('/v1/exercise_templates')).length;
