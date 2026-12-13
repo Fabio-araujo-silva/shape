@@ -1,0 +1,524 @@
+/* A casca do app: topo com o dia e o BF, a tela, a barra de baixo e as folhas. */
+
+.app {
+  min-height: 100dvh;
+  padding-bottom: calc(var(--barra) + var(--seguro-baixo) + 28px);
+}
+
+/* ---------- topo ---------- */
+.topo {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(var(--seguro-cima) + 8px) 12px 8px 4px;
+  background: color-mix(in srgb, var(--fundo) 88%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.dia-nav {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.dia-atual {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.dia-atual b {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.dia-atual small {
+  font-size: 12.5px;
+  color: var(--texto-2);
+  white-space: nowrap;
+}
+
+.dia-nav .redondo[disabled] {
+  opacity: 0.25;
+  pointer-events: none;
+}
+
+/* o BF fica sempre à vista, em qualquer aba */
+.chip-corpo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px 0 12px;
+  border-radius: 999px;
+  background: var(--cartao);
+  box-shadow: inset 0 0 0 1px var(--linha);
+}
+
+.chip-corpo .icone {
+  color: var(--destaque);
+}
+
+.chip-corpo span {
+  display: grid;
+  text-align: left;
+  line-height: 1.15;
+}
+
+.chip-corpo small {
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  color: var(--texto-3);
+}
+
+.chip-corpo b {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* ---------- tela ---------- */
+.tela {
+  padding: 6px 12px 0;
+}
+
+.tela > * + * {
+  margin-top: 12px;
+}
+
+.tela-titulo {
+  padding: 8px 6px 2px;
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+
+.vazio {
+  padding: 26px 18px;
+  text-align: center;
+  color: var(--texto-2);
+}
+
+.vazio b {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--texto);
+  font-size: 17px;
+}
+
+/* ---------- barra de baixo ---------- */
+.barra {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: 1fr 1fr 76px 1fr 1fr;
+  align-items: center;
+  width: min(100%, 520px);
+  height: calc(var(--barra) + var(--seguro-baixo));
+  padding: 0 6px var(--seguro-baixo);
+  background: color-mix(in srgb, var(--cartao) 94%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--linha);
+}
+
+.aba {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 8px 0 6px;
+  color: var(--texto-3);
+  font-size: 11px;
+  font-weight: 600;
+  transition: color 0.15s ease;
+}
+
+.aba[aria-current='page'] {
+  color: var(--destaque);
+}
+
+.aba-mais {
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin-top: -22px;
+  border-radius: 50%;
+  background: var(--destaque);
+  color: var(--sobre-destaque);
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.5), 0 0 0 5px var(--fundo);
+  transition: transform 0.1s ease;
+}
+
+.aba-mais:active {
+  transform: scale(0.93);
+}
+
+/* ---------- folhas ---------- */
+.com-folha,
+.com-folha body {
+  overflow: hidden;
+}
+
+.folha-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(0 0 0 / 0);
+  transition: background 0.2s ease;
+}
+
+.folha-fundo.aberta {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.folha {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 520px);
+  max-height: 92dvh;
+  border-radius: 22px 22px 0 0;
+  background: var(--cartao);
+  box-shadow: 0 -12px 40px rgb(0 0 0 / 0.5);
+  translate: 0 100%;
+  transition: translate 0.24s cubic-bezier(0.2, 0.85, 0.25, 1);
+  outline: none;
+}
+
+.folha-fundo.aberta .folha {
+  translate: 0 0;
+}
+
+.folha-fundo.cheia .folha {
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  background: var(--fundo);
+}
+
+.folha-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 10px 6px 20px;
+  flex: none;
+}
+
+.folha-fundo.cheia .folha-topo {
+  padding-top: calc(var(--seguro-cima) + 10px);
+}
+
+.folha-topo h2 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folha-corpo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 20px calc(var(--seguro-baixo) + 22px);
+}
+
+.folha-corpo > * + * {
+  margin-top: 14px;
+}
+
+.folha-acoes {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+/* A ação principal presa no pé da folha: o conteúdo rola por trás dela.
+   Tem que ser o último bloco da folha (a faixa de fundo desce até a borda). */
+.folha-acoes.presa {
+  position: sticky;
+  /* o zero aqui já é a borda de dentro do respiro de baixo da folha */
+  bottom: 0;
+  z-index: 2;
+}
+
+.folha-acoes.presa::before {
+  content: '';
+  position: absolute;
+  inset: -18px -20px calc(-1 * (var(--seguro-baixo) + 22px));
+  z-index: -1;
+  background: linear-gradient(to bottom, transparent, var(--cartao) 18px);
+  pointer-events: none;
+}
+
+.folha-fundo.cheia .folha-acoes.presa::before {
+  background: linear-gradient(to bottom, transparent, var(--fundo) 18px);
+}
+
+.folha-texto {
+  line-height: 1.5;
+}
+
+/* ---------- linhas de lista ---------- */
+/* a coluna única encolhe com a tela: sem isso um nome comprido (que não quebra
+   linha) alarga a página inteira e o celular afasta o zoom */
+.lista {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.linha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 9px 0;
+  text-align: left;
+}
+
+.linha + .linha {
+  border-top: 1px solid var(--linha);
+}
+
+.linha .miolo {
+  flex: 1;
+  min-width: 0;
+}
+
+.linha .miolo b {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.linha .miolo small {
+  display: block;
+  font-size: 13px;
+  color: var(--texto-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.linha .valor {
+  flex: none;
+  font-size: 15.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.linha .valor small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--texto-3);
+}
+
+.linha .bolha {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--cartao-2);
+  color: var(--texto-2);
+}
+
+button.linha:active,
+a.linha:active {
+  opacity: 0.7;
+}
+
+/* ---------- figuras ---------- */
+.anel {
+  position: relative;
+  flex: none;
+}
+
+.anel svg {
+  display: block;
+}
+
+.anel-miolo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.medidor {
+  height: 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--cor) 20%, transparent);
+  overflow: hidden;
+}
+
+.medidor i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--cor);
+  transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ponto-cor {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--cor);
+}
+
+.grafico {
+  position: relative;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.grafico svg {
+  display: block;
+  overflow: visible;
+}
+
+.grafico .grade {
+  stroke: var(--linha);
+  stroke-width: 1;
+}
+
+.grafico .base {
+  stroke: var(--cartao-3);
+  stroke-width: 1;
+}
+
+.grafico .referencia {
+  stroke: var(--texto-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.grafico .fio {
+  stroke: var(--texto-3);
+  stroke-width: 1;
+}
+
+.grafico .eixo {
+  fill: var(--texto-3);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.grafico .ponto {
+  stroke: var(--cartao);
+  stroke-width: 2;
+}
+
+.grafico .coluna {
+  outline: none;
+}
+
+.grafico .coluna.ativa path {
+  filter: brightness(1.2);
+}
+
+.grafico-vazio {
+  padding: 18px 0 8px;
+  font-size: 14px;
+  color: var(--texto-2);
+}
+
+.dica {
+  position: absolute;
+  top: -6px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: #f3f4f6;
+  color: #14161a;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  translate: 0 -100%;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.4);
+}
+
+.dica p {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.dica b {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.dica span {
+  color: #5b6270;
+}
+
+/* estado ao lado de um número: sempre ícone + texto */
+.estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.estado .icone {
+  color: var(--cor, var(--texto-2));
+}
+
+.estado.bom {
+  --cor: var(--bom);
+}
+
+.estado.atencao {
+  --cor: var(--atencao);
+}
+
+.estado.serio {
+  --cor: var(--serio);
+}
+
+.selo-p {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--cartao-2);
+  color: var(--texto-2);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
