@@ -40,12 +40,16 @@ export function abrirProgresso() {
     const rotulo = (dia, i) => (s.dias <= 7 ? SEMANA[diaDaSemana(dia)] : i % 5 === 0 || i === calendario.length - 1 ? String(Number(dia.slice(8))) : '');
     const serie = (campo) => calendario.map((dia, i) => ({ rotulo: rotulo(dia, i), detalhe: diaCurto(dia), valor: porDia.get(dia)?.[campo] ?? null }));
 
-    const comComida = registrados.filter((d) => d.kcal > 0);
+    // hoje ainda está acontecendo (o repouso já conta 24 h, a comida não): só
+    // entra nas médias, no saldo e na contagem de "meta de calorias batida" depois de fechado
+    const terminados = registrados.filter((d) => d.dia < ate || d.fechado);
+    const hojeAberto = registrados.some((d) => d.dia === ate && !d.fechado);
+    const comComida = terminados.filter((d) => d.kcal > 0);
     const media = (lista, campo) => (lista.length ? lista.reduce((t, d) => t + (d[campo] || 0), 0) / lista.length : null);
     const comSaldo = comComida.filter((d) => d.saldo != null);
     const saldo = comSaldo.reduce((t, d) => t + d.saldo, 0);
     const treinos = registrados.reduce((t, d) => t + d.treinos.length, 0);
-    const batidas = (campo) => registrados.filter((d) => d.batidas?.[campo]).length;
+    const batidas = (campo) => (campo === 'kcal' ? terminados : registrados).filter((d) => d.batidas?.[campo]).length;
 
     if (!registrados.length) {
       return pintar(miolo, html`<p class="vazio"><b>Nada registrado neste período</b>Conforme você lança comida, água e treinos, os gráficos aparecem aqui.</p>`);
@@ -59,6 +63,7 @@ export function abrirProgresso() {
           <div><dt>Treinos</dt><dd>${num(treinos)}</dd></div>
           <div><dt>Dias com registro</dt><dd>${num(registrados.length)} <small>de ${s.dias}</small></dd></div>
         </dl>
+        ${hojeAberto ? html`<p class="fraco nota-p">Hoje entra nas médias e no saldo quando você fechar o dia.</p>` : ''}
         ${comSaldo.length
           ? html`<section class="cartao">
               <header><h2>Saldo do período</h2><span class="suave">${comSaldo.length} ${comSaldo.length === 1 ? 'dia' : 'dias'} com comida</span></header>
