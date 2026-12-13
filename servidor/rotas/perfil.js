@@ -38,15 +38,19 @@ export function rotasDoPerfil(r) {
     return { perfil };
   });
 
-  // ?ritmo=&passos= — metas calculadas pro corpo de hoje (a tela de metas oferece, a pessoa decide)
+  // ?ritmo=&passos= — metas calculadas pro corpo de hoje (a tela de metas oferece, a pessoa decide).
+  // `conta` diz de onde a sugestão saiu: o gasto de um dia assim e o saldo que ela dá.
   r.em('GET /metas/sugestao', async ({ consulta, repo, pessoa, agora }) => {
     const perfil = await lerPerfil(repo, pessoa);
     const hoje = hojeDe(perfil, agora);
     const corpo = corpoNoDia(perfil, await lerMedidas(repo, pessoa), hoje);
     if (!corpo || corpo.idade == null) throw new Falha(400, 'Faltam peso, altura ou data de nascimento.', { erro: 'sem-corpo' });
     const ritmo = RITMOS.some((x) => x.id === consulta.ritmo) ? consulta.ritmo : perfil?.ritmo ?? 'manter';
-    const passos = Number(consulta.passos) > 0 ? Math.min(100000, Math.round(Number(consulta.passos))) : perfil?.metas?.passos;
-    return { ritmo, metas: metasSugeridas({ ...corpo, bf: corpo.metodo === 'estimado' ? null : corpo.bf, ritmo, ...(passos ? { passos } : {}) }) };
+    // "0" é resposta válida (quem não conta passos); sem o parâmetro vale a meta que a pessoa já tem
+    const pedidos = consulta.passos == null || consulta.passos === '' ? NaN : Number(consulta.passos);
+    const passos = pedidos >= 0 ? Math.min(100000, Math.round(pedidos)) : perfil?.metas?.passos;
+    const { conta, ...metas } = metasSugeridas({ ...corpo, bf: corpo.metodo === 'estimado' ? null : corpo.bf, ritmo, ajustes: perfil ?? {}, ...(passos != null ? { passos } : {}) });
+    return { ritmo, metas, conta };
   });
 
   r.em('GET /medidas', async ({ repo, pessoa }) => ({ medidas: await lerMedidas(repo, pessoa) }));

@@ -280,6 +280,27 @@ test('metas sugeridas: saem do corpo de hoje e do ritmo pedido', async () => {
   assert.ok(perder.metas.p >= 150);
 });
 
+test('metas sugeridas: a conta vem junto, 0 passos vale e os ajustes da pessoa entram', async () => {
+  const { ok } = await montar();
+  const r = await ok('GET', '/metas/sugestao?ritmo=perder-05&passos=10000');
+  assert.deepEqual(r.metas, { kcal: 2000, p: 170, c: 205, g: 55, aguaMl: 3000, passos: 10000 });
+  assert.deepEqual(r.conta, { gasto: 2541, saldo: -541, gramasPorSemana: -490, noPiso: false, piso: 1500 });
+  // sem dizer os passos, vale a meta que a pessoa já tem
+  assert.equal((await ok('GET', '/metas/sugestao?ritmo=manter')).metas.passos, 12000);
+  // "não conto passos" é resposta válida
+  const parado = await ok('GET', '/metas/sugestao?ritmo=manter&passos=0');
+  assert.equal(parado.metas.passos, 0);
+  assert.equal(parado.conta.gasto, 2226);
+  // quem fixou as próprias kcal por passo recebe a sugestão pela mesma régua do gasto do dia
+  await ok('PUT', '/perfil', { kcalPorPasso: 0.04 });
+  const ajustada = await ok('GET', '/metas/sugestao?ritmo=manter&passos=10000');
+  assert.ok(ajustada.conta.gasto >= 2558 + 90, `gasto = ${ajustada.conta.gasto}`);
+  // ritmo que pediria menos que o piso: para no piso e avisa
+  const rapido = await ok('GET', '/metas/sugestao?ritmo=perder-1&passos=0');
+  assert.equal(rapido.metas.kcal, 1500);
+  assert.equal(rapido.conta.noPiso, true);
+});
+
 test('biblioteca: recentes, frequentes, alimento próprio e refeição salva', async () => {
   const { ok, pedir } = await montar();
   await ok('POST', `/dia/${DIA}/lancamentos`, { itens: [ARROZ, OVO] });
