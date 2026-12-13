@@ -89,6 +89,36 @@
 }
 
 /* ---------- tela ---------- */
+/* modo demonstração: uma faixa fina que rola junto com a tela */
+.faixa-demo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 2px 12px 8px;
+  padding: 7px 7px 7px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--destaque) 11%, transparent);
+  color: var(--texto-2);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.faixa-demo b {
+  color: var(--destaque);
+  font-weight: 700;
+}
+
+.faixa-demo button {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 9px;
+  background: var(--cartao-2);
+  color: var(--texto);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .tela {
   padding: 6px 12px 0;
 }

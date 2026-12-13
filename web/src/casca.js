@@ -1,6 +1,7 @@
 // A casca do app: topo (dia + BF sempre à vista), a tela da aba e a barra de
 // baixo com o botão de adicionar no meio.
 import { somarDias } from '../../nucleo/datas.js';
+import { conta, MODO } from './api.js';
 import { avisarErro } from './avisos.js';
 import { $, delegar, diaPorExtenso, html, num, pintar, trocarTela } from './dom.js';
 import { assinar, conferirHoje, iniciarLoja, irPara, loja, recarregar } from './estado.js';
@@ -45,6 +46,7 @@ function montarCasca() {
           ${icone('corpo', 20)}<span><small>BF</small><b class="numero"></b></span>
         </button>
       </header>
+      ${MODO === 'demo' ? html`<p class="faixa-demo"><span><b>Demonstração</b> · nada é gravado</span><button data-acao="sair-demo">Sair</button></p>` : ''}
       <main class="tela" id="tela"></main>
       <nav class="barra" aria-label="Abas">
         ${ABAS.slice(0, 2).map((a) => html`<a class="aba" href="#/${a.id}" data-aba="${a.id}">${icone(a.icone, 24)}<span>${a.nome}</span></a>`)}
@@ -111,6 +113,7 @@ function montarCasca() {
     'abrir-corpo': () => {
       location.hash = '#/corpo';
     },
+    'sair-demo': () => conta.sair(),
     adicionar: async () => {
       try {
         const { abrirAdicionar } = await import('./telas/adicionar.js');
