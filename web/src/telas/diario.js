@@ -61,7 +61,7 @@ function exercicio(e) {
       ${treinos.map(linhaDoTreino)}
       <button class="linha" data-acao="movimento">
         <span class="bolha">${icone('passos', 20)}</span>
-        <span class="miolo"><b>${num(r.passos.n)} passos</b><small>${r.andares ? `${num(r.andares)} andares` : 'toque pra informar passos e andares'}</small></span>
+        <span class="miolo"><b>${num(r.passos.n)} passos</b><small>${[r.andares ? `${num(r.andares)} andares` : null, r.gasto?.passosDescontados > 0 ? `${num(r.gasto.passosDescontados)} passos já contam no treino` : null].filter(Boolean).join(' · ') || 'toque pra informar passos e andares'}</small></span>
         <span class="valor">${r.gasto ? num(r.gasto.passos + r.gasto.andares) : '–'} <small>kcal</small></span>
       </button>
     </div>
