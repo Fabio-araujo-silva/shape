@@ -3,11 +3,16 @@
 // O bandejão (outro site, sem login) guarda uma chave "shp_…" que a pessoa
 // gerou aqui e manda o prato montado pra /api/externo/refeicao. A chave só
 // serve pra isso: não lê o diário nem mexe em mais nada.
+//
+// No sentido contrário, o Shape manda os totais do dia pra Ofensiva (o app de
+// hábitos). Isso acontece sozinho a cada mudança (aposMudar); aqui fica só a
+// rota do botão "mandar este dia agora".
+import { ehDia } from '../../nucleo/datas.js';
 import { limparLancamento } from '../../nucleo/diario.js';
 import { refeicoesDe } from '../../nucleo/metas.js';
 import { gerarChave, gerarId, sha256Hex } from '../cripto.js';
 import { Falha } from '../roteador.js';
-import { aposMudar, conferirDia, estadoDoDia, lerPerfil, mudarDia, validar } from './comum.js';
+import { aposMudar, conferirDia, estadoDoDia, hojeDe, lerPerfil, mudarDia, validar } from './comum.js';
 
 const TIPOS = { bandeco: 'Bandejão' };
 
@@ -37,6 +42,26 @@ export function rotasDeIntegracao(r) {
 
   r.em('DELETE /chaves/:id', async ({ params, repo, pessoa }) => ({ ok: await repo.apagarChave(pessoa.id, params.id) }));
 
+  // ---- ofensiva ----
+
+  // { dia? } — manda os totais desse dia (padrão: hoje) e devolve o que ficou marcado em cada hábito de lá
+  r.em('POST /ofensiva/sincronizar', async (c) => {
+    const { corpo, repo, pessoa, servicos } = c;
+    if (!servicos.ofensiva) throw new Falha(503, 'A ligação com a Ofensiva não está configurada neste servidor.', { erro: 'sem-ofensiva' });
+    const perfil = await lerPerfil(repo, pessoa);
+    if (perfil?.integracoes?.ofensiva !== true) throw new Falha(400, 'Ligue a Ofensiva antes de mandar o dia.', { erro: 'desligada' });
+    const dia = ehDia(corpo.dia) ? corpo.dia : hojeDe(perfil, c.agora);
+    conferirDia(dia, perfil, c.agora);
+    const estado = await estadoDoDia({ repo, pessoa, dia, perfil });
+    try {
+      const r = await servicos.ofensiva.enviar(pessoa, estado);
+      return { ok: true, dia, habitos: r.habitos, semHabitos: r.motivo === 'sem-habitos' };
+    } catch (erro) {
+      if (erro?.erro === 'sem-conta') throw new Falha(404, 'Não achei a sua conta na Ofensiva. Entre lá uma vez com este mesmo Google e tente de novo.', { erro: 'sem-conta' });
+      throw new Falha(502, 'A Ofensiva não respondeu agora. Tente de novo em instantes.', { erro: 'ofensiva-fora' });
+    }
+  });
+
   // ---- chamadas com a chave (de outro site) ----
 
   // Pra quem conectou conferir que a chave vale e mostrar o primeiro nome.
@@ -64,7 +89,7 @@ export function rotasDeIntegracao(r) {
       d.lancamentos.push(...novos);
     });
     const estado = await estadoDoDia({ repo, pessoa, dia, perfil, doc });
-    aposMudar(c, estado, perfil);
+    await aposMudar(c, estado, perfil);
     // quem mandou só fica sabendo do que mandou
     return { ok: true, dia, refeicao, itens: novos.length, kcal: novos.reduce((s, l) => s + l.kcal, 0) };
   });
@@ -81,7 +106,7 @@ export function rotasDeIntegracao(r) {
       d.lancamentos = d.lancamentos.filter((l) => l.chaveExterna !== chaveExterna);
       return d.lancamentos.length !== antes;
     });
-    aposMudar(c, await estadoDoDia({ repo, pessoa, dia, perfil, doc }), perfil);
+    await aposMudar(c, await estadoDoDia({ repo, pessoa, dia, perfil, doc }), perfil);
     return { ok: true, dia };
   });
 }
