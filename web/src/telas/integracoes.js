@@ -97,6 +97,23 @@ export function abrirOfensiva() {
           ${ligada ? html`<div class="folha-acoes"><button class="botao suave largo" data-acao="enviar">${icone('ligar', 20)}Mandar este dia agora</button></div><div id="retorno"></div>` : ''}`
       : html`<p class="estado atencao">${icone('alerta', 17)}A ligação com a Ofensiva não está configurada neste servidor.</p>`}`;
 
+  /** Manda o dia aberto e mostra, na própria folha, o que ficou marcado em cada hábito. */
+  async function mandar() {
+    const alvo = () => folha.corpo.querySelector('#retorno');
+    try {
+      const r = await api('POST', '/ofensiva/sincronizar', { dia: loja.dia });
+      const marcados = r.habitos ?? [];
+      if (!alvo()) return;
+      alvo().innerHTML = html`<p class="estado bom" style="margin-top:14px">${icone('certo', 17)}Dia ${diaCurto(loja.dia)} enviado</p>
+        ${marcados.length
+          ? html`<div class="lista" style="margin-top:8px">${marcados.map((h) => html`<div class="linha"><span class="miolo"><b>${h.nome}</b><small>${h.valor}</small></span></div>`)}</div>`
+          : html`<p class="suave" style="margin-top:6px">${r.semHabitos ? 'A sua Ofensiva ainda não tem hábitos. Crie os de dieta, água, cardio e treino lá e mande de novo.' : 'Nada pra marcar ainda: este dia está sem registros, ou a sua Ofensiva não tem hábito de dieta, água, cardio ou treino.'}</p>`}`.toString();
+    } catch (erro) {
+      if (!alvo()) throw erro;
+      alvo().innerHTML = html`<p class="estado atencao" style="margin-top:14px">${icone('alerta', 17)}${erro.message || 'Não deu pra mandar agora.'}</p>`.toString();
+    }
+  }
+
   const folha = abrirFolha({
     titulo: 'Ofensiva',
     conteudo: modelo(),
@@ -106,16 +123,10 @@ export function abrirOfensiva() {
           await salvarPerfil({ integracoes: { ofensiva: !ligada } });
           ligada = !ligada;
           folha.repintar(modelo());
-          if (ligada) avisar('Ofensiva ligada');
+          // ao ligar, o dia aberto já vai: a pessoa vê na hora que funcionou (ou o que falta)
+          if (ligada) await mandar();
         }),
-      enviar: (botao) =>
-        comBotao(botao, async () => {
-          const r = await api('POST', '/ofensiva/sincronizar', { dia: loja.dia });
-          const alvo = folha.corpo.querySelector('#retorno');
-          const marcados = r.habitos ?? [];
-          alvo.innerHTML = html`<p class="estado bom" style="margin-top:14px">${icone('certo', 17)}Dia ${diaCurto(loja.dia)} enviado</p>
-            ${marcados.length ? html`<div class="lista" style="margin-top:8px">${marcados.map((h) => html`<div class="linha"><span class="miolo"><b>${h.nome}</b><small>${h.valor}</small></span></div>`)}</div>` : html`<p class="suave" style="margin-top:6px">Nenhum hábito de dieta, água, cardio ou treino foi achado na sua Ofensiva.</p>`}`.toString();
-        }),
+      enviar: (botao) => comBotao(botao, mandar),
     },
   });
 }
