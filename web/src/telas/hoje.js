@@ -135,6 +135,7 @@ function cartaoMovimento(r) {
         <b class="numero">${num(r.passos.n)}</b>
         ${r.passos.meta ? barra({ fracao: r.passos.n / r.passos.meta, cor: 'var(--gasto)', rotulo: `Passos: ${num(r.passos.n)} de ${num(r.passos.meta)}` }) : ''}
         <small class="fraco">${r.passos.meta ? `meta ${num(r.passos.meta)}` : ''}${g ? ` · ${num(g.passos)} kcal` : ''}</small>
+        ${g?.passosDescontados > 0 ? html`<small class="fraco">${num(g.passosDescontados)} já contam no treino</small>` : ''}
       </button>
       <button class="tile" data-acao="movimento">
         <span class="tile-rotulo">${icone('escada', 18)}Andares</span>
@@ -261,6 +262,7 @@ export function abrirOpcoesDoTreino(id) {
             ${p.posTreino ? html`<div class="linha"><span class="miolo"><b>Pós-treino</b><small>consumo elevado depois do treino</small></span><span class="valor">${num(p.posTreino)}</span></div>` : ''}
           </div>`
         : ''}
+      ${t.passos > 0 ? html`<p class="fraco nota-p">Cerca de ${num(t.passos)} passos do seu dia foram dados aqui: eles saem da parcela de passos pra não contar duas vezes.</p>` : ''}
       ${t.ajustado ? html`<p class="fraco nota-p">Você corrigiu este valor (o cálculo deu ${num(t.kcalCalculada)} kcal).</p>` : ''}
       <label class="campo"><span>Corrigir o gasto (se o relógio mediu outro valor)</span>
         <span class="com-unidade"><input id="kcal-treino" inputmode="numeric" autocomplete="off" value="${t.kcal}"><i>kcal</i></span></label>
