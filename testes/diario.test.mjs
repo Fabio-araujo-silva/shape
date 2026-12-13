@@ -26,8 +26,8 @@ async function montar({ comPerfil = true, repo = criarRepoMemoria() } = {}) {
     return r.corpo;
   };
   if (comPerfil) {
-    await ok('PUT', '/perfil', { sexo: 'm', nascimento: '2004-05-06', alturaCm: 180, copoMl: 950, pronto: true, metas: { kcal: 2000, p: 200, c: 165, g: 60, aguaMl: 3600, passos: 20000 } });
-    await ok('PUT', `/medidas/${DIA}`, { pesoKg: 103 });
+    await ok('PUT', '/perfil', { sexo: 'm', nascimento: '1995-08-20', alturaCm: 176, copoMl: 950, pronto: true, metas: { kcal: 2200, p: 160, c: 255, g: 60, aguaMl: 3000, passos: 12000 } });
+    await ok('PUT', `/medidas/${DIA}`, { pesoKg: 85 });
   }
   return { repo, app, pedir, ok };
 }
@@ -39,7 +39,7 @@ test('perfil: grava só o que conhece e recusa valor absurdo', async () => {
   const { ok, pedir } = await montar();
   const { perfil } = await ok('PUT', '/perfil', { copoMl: 950, invasor: 'x' });
   assert.equal(perfil.copoMl, 950);
-  assert.equal(perfil.alturaCm, 180);
+  assert.equal(perfil.alturaCm, 176);
   assert.equal('invasor' in perfil, false);
   const ruim = await pedir('PUT', '/perfil', { alturaCm: 999 });
   assert.equal(ruim.status, 400);
@@ -50,11 +50,11 @@ test('dia vazio: resumo com a meta inteira restando e o corpo (peso, BF estimado
   const { ok } = await montar();
   const d = await ok('GET', `/dia/${DIA}`);
   assert.deepEqual(d.doc.lancamentos, []);
-  assert.equal(d.resumo.restante, 2000);
-  assert.equal(d.corpo.pesoKg, 103);
+  assert.equal(d.resumo.restante, 2200);
+  assert.equal(d.corpo.pesoKg, 85);
   assert.equal(d.corpo.metodo, 'estimado');
   assert.ok(d.corpo.bf > 0.2 && d.corpo.bf < 0.4);
-  assert.ok(d.resumo.gasto.basal > 1900 && d.resumo.gasto.basal < 2200);
+  assert.ok(d.resumo.gasto.basal > 1700 && d.resumo.gasto.basal < 1900);
   assert.equal('idem' in d.doc, false);
 });
 
@@ -65,7 +65,7 @@ test('comida: lança por refeição, o servidor refaz a conta e soma', async () 
   const arroz = d.doc.lancamentos.find((l) => l.ref === 'taco:3');
   assert.equal(arroz.kcal, 192); // 128 × 1,5 — e não os 99999 que vieram
   assert.equal(d.resumo.consumido.kcal, 192 + 146);
-  assert.equal(d.resumo.restante, 2000 - 338);
+  assert.equal(d.resumo.restante, 2200 - 338);
   assert.ok(arroz.id && arroz.em);
 });
 
@@ -138,7 +138,7 @@ test('água: o copo de 950 ml soma, desfaz e nunca fica negativo', async () => {
   let d = await ok('POST', `/dia/${DIA}/agua`, { ml: 950 });
   d = await ok('POST', `/dia/${DIA}/agua`, { ml: 950 });
   assert.equal(d.doc.aguaMl, 1900);
-  assert.equal(d.resumo.agua.meta, 3600);
+  assert.equal(d.resumo.agua.meta, 3000);
   assert.equal(d.resumo.batidas.agua, false);
   d = await ok('POST', `/dia/${DIA}/agua`, { ml: 950 });
   d = await ok('POST', `/dia/${DIA}/agua`, { ml: 950 });
@@ -154,11 +154,11 @@ test('água: o copo de 950 ml soma, desfaz e nunca fica negativo', async () => {
 test('movimento: passos e andares entram no gasto do dia', async () => {
   const { ok } = await montar();
   const antes = await ok('GET', `/dia/${DIA}`);
-  const d = await ok('PUT', `/dia/${DIA}/atividade`, { passos: 20000, andares: 30 });
-  assert.equal(d.doc.passos, 20000);
+  const d = await ok('PUT', `/dia/${DIA}/atividade`, { passos: 12000, andares: 30 });
+  assert.equal(d.doc.passos, 12000);
   assert.equal(d.resumo.batidas.passos, true);
-  assert.ok(d.resumo.gasto.passos > 700 && d.resumo.gasto.passos < 850, `passos = ${d.resumo.gasto.passos}`);
-  assert.ok(d.resumo.gasto.andares > 80 && d.resumo.gasto.andares < 95);
+  assert.ok(d.resumo.gasto.passos > 340 && d.resumo.gasto.passos < 400, `passos = ${d.resumo.gasto.passos}`);
+  assert.ok(d.resumo.gasto.andares > 65 && d.resumo.gasto.andares < 78);
   assert.equal(d.resumo.gasto.total, antes.resumo.gasto.total + d.resumo.gasto.passos + d.resumo.gasto.andares);
 });
 
@@ -173,7 +173,7 @@ test('treino: marcar um modelo calcula o gasto pelo peso do dia e acende os mús
   assert.equal(d.resumo.batidas.treino, true);
 
   d = await ok('POST', `/dia/${DIA}/treinos`, { manual: { nome: 'Futebol', minutos: 60, intensidade: 'forte' } });
-  assert.equal(d.doc.treinos[1].kcal, 618);
+  assert.equal(d.doc.treinos[1].kcal, 510);
   d = await ok('PATCH', `/dia/${DIA}/treinos/${t.id}`, { kcal: 300 });
   assert.equal(d.doc.treinos[0].kcal, 300);
   assert.equal(d.doc.treinos[0].ajustado, true);
@@ -184,12 +184,12 @@ test('treino: marcar um modelo calcula o gasto pelo peso do dia e acende os mús
 
   const corpo = await ok('GET', `/corpo?dia=${DIA}`);
   assert.equal(corpo.treinos.length, 1);
-  assert.equal(corpo.corpo.pesoKg, 103);
+  assert.equal(corpo.corpo.pesoKg, 85);
 });
 
 test('treino: sem peso registrado não dá pra calcular', async () => {
   const { ok, pedir } = await montar({ comPerfil: false });
-  await ok('PUT', '/perfil', { sexo: 'm', alturaCm: 180 });
+  await ok('PUT', '/perfil', { sexo: 'm', alturaCm: 176 });
   const r = await pedir('POST', `/dia/${DIA}/treinos`, { modeloId: 'push' });
   assert.equal(r.status, 400);
   assert.equal(r.corpo.erro, 'sem-corpo');
@@ -198,7 +198,7 @@ test('treino: sem peso registrado não dá pra calcular', async () => {
 test('fim do dia: a conta fecha — basal + dia a dia + digestão + passos + andares + treino', async () => {
   const { ok } = await montar();
   await ok('POST', `/dia/${DIA}/lancamentos`, { itens: [ARROZ, OVO, { refeicao: 'jantar', nome: 'Frango', kcal: 1400, p: 180, c: 60, g: 40 }] });
-  await ok('PUT', `/dia/${DIA}/atividade`, { passos: 20000, andares: 30 });
+  await ok('PUT', `/dia/${DIA}/atividade`, { passos: 12000, andares: 30 });
   await ok('POST', `/dia/${DIA}/treinos`, { modeloId: 'legs' });
   const d = await ok('PUT', `/dia/${DIA}/fechamento`, { fechado: true });
   const g = d.resumo.gasto;
@@ -237,11 +237,11 @@ test('calendário: não aceita dia longe no futuro', async () => {
 
 test('medidas: BF em % vira fração, a fita calcula o BF e apagar o campo funciona', async () => {
   const { ok, pedir } = await montar();
-  let r = await ok('PUT', `/medidas/${DIA}`, { bf: 26.5 });
-  assert.equal(r.medida.bf, 0.265);
-  assert.equal(r.medida.pesoKg, 103);
+  let r = await ok('PUT', `/medidas/${DIA}`, { bf: 22.5 });
+  assert.equal(r.medida.bf, 0.225);
+  assert.equal(r.medida.pesoKg, 85);
   assert.equal(r.corpo.metodo, 'medido');
-  r = await ok('PUT', `/medidas/${DIA}`, { bf: null, cinturaCm: 104, pescocoCm: 42 });
+  r = await ok('PUT', `/medidas/${DIA}`, { bf: null, cinturaCm: 94, pescocoCm: 39 });
   assert.equal(r.corpo.metodo, 'fita');
   assert.ok(r.corpo.bf > 0.2 && r.corpo.bf < 0.35);
   assert.equal((await pedir('PUT', `/medidas/${DIA}`, { pesoKg: 5 })).status, 400);
@@ -336,7 +336,7 @@ test('no Postgres: o mesmo dia (comida, toque repetido, água, erro no meio da t
   assert.equal(demais.status, 400);
   d = await ok('GET', `/dia/${DIA}`);
   assert.deepEqual([d.doc.treinos.length, d.doc.lancamentos.length, d.doc.aguaMl], [8, 2, 950]);
-  assert.equal(d.corpo.pesoKg, 103);
+  assert.equal(d.corpo.pesoKg, 85);
   const h = await ok('GET', `/historico?de=${DIA}&ate=${DIA}`);
   assert.equal(h.dias[0].treinos.length, 8);
   assert.equal((await ok('GET', '/biblioteca')).recentes.length, 2);
@@ -346,5 +346,5 @@ test('treino de ontem no primeiro dia de uso: vale o primeiro peso que existir',
   const { ok } = await montar(); // o peso foi registrado em 12/12
   const d = await ok('POST', '/dia/2026-12-11/treinos', { modeloId: 'legs' });
   assert.ok(d.doc.treinos[0].kcal > 150);
-  assert.equal(d.corpo.pesoKg, 103);
+  assert.equal(d.corpo.pesoKg, 85);
 });
