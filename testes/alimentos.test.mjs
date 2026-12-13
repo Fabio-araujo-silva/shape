@@ -58,4 +58,7 @@ test('medidas caseiras: sempre terminam em gramas', () => {
   assert.equal(ehLiquido('Leite integral'), true);
   assert.equal(ehLiquido('Leite, de vaca, integral, pó'), false);
   assert.equal(ehLiquido('Arroz, tipo 1, cozido'), false);
+  // "mate" solto marcava o tomate como bebida; pó de café se pesa
+  for (const nome of ['Tomate, com semente, cru', 'Molho de tomate', 'Tomate, purê', 'Café, pó, torrado', 'Leite condensado', 'Chocolate ao leite']) assert.equal(ehLiquido(nome), false, nome);
+  for (const nome of ['Chá, mate, infusão 5%', 'Mate gelado', 'Café, infusão 10%', 'Laranja, pêra, suco', 'Refrigerante, tipo cola', 'Leite, de coco', 'Cana, caldo de', 'Coco, água de']) assert.equal(ehLiquido(nome), true, nome);
 });

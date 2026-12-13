@@ -232,4 +232,9 @@ export function medidasDe(nome) {
 }
 
 /** Bebida? (mostra ml em vez de g) */
-export const ehLiquido = (nome) => /^leite(?!.*(po|condensado))|refrigerante|suco|refresco|cerveja|^cafe|agua de coco|\bcha\b|vinho|energetico|bebida|caldo de cana|mate/.test(semAcento(nome));
+export const ehLiquido = (nome) => {
+  const n = semAcento(nome);
+  // pó e leite condensado se pesam; "mate" solto pegava o tomate
+  if (/\bpo\b|condensado/.test(n)) return false;
+  return /^leite|refrigerante|\bsuco\b|refresco|cerveja|^cafe|agua de coco|coco, agua|\bcha\b|\bvinho\b|energetico|^bebida|caldo de cana|cana, caldo|aguardente|cachaca|^mate\b/.test(n);
+};
