@@ -6,6 +6,7 @@ import { rotasDeConta } from './rotas/conta.js';
 import { rotasDoDia } from './rotas/dia.js';
 import { rotasDoHevy } from './rotas/hevy.js';
 import { rotasDeIntegracao } from './rotas/integracao.js';
+import { rotasDoOff } from './rotas/off.js';
 import { rotasDoPerfil } from './rotas/perfil.js';
 
 export const ADMINS_PADRAO = 'araujo.fabio@usp.br';
@@ -22,6 +23,7 @@ export function criarApp({ repo, admins = lerAdmins(ADMINS_PADRAO), servicos = {
   rotasDaBiblioteca(r);
   rotasDeIntegracao(r);
   rotasDoHevy(r);
+  rotasDoOff(r);
 
   return {
     repo,

@@ -3,6 +3,7 @@
 //
 // Aqui só se LÊ o nome das variáveis; valor de segredo nunca entra no código.
 import { criarClienteHevy } from './hevy.js';
+import { criarClienteOff } from './off.js';
 
 export function criarServicos(env = {}) {
   return {
@@ -10,6 +11,8 @@ export function criarServicos(env = {}) {
     segredo: env.SHAPE_SEGREDO || null,
     /** A chave do Hevy é de cada pessoa; aqui fica só o cliente. */
     hevy: criarClienteHevy(),
+    /** Open Food Facts: produtos de mercado pelo nome ou código de barras. */
+    off: criarClienteOff(),
     ia: null,
     ofensiva: null,
   };
