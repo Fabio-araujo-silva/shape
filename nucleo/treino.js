@@ -4,6 +4,7 @@
 // do que a pessoa montou):
 //   { titulo, primario, secundarios: [], classe, descansoSeg?, series: [{ tipo, kg, reps, seg, m }] }
 // `primario`/`secundarios` são ids de GRUPOS; `classe` diz o custo do esforço.
+import { comprimentoDoPasso } from './energia.js';
 
 /** Os 18 grupos do boneco. Os ids batem com os da API do Hevy (menos "obliques", que é nosso). */
 export const GRUPOS = [
@@ -179,30 +180,73 @@ const DESCANSO_SEG = { perna: 180, superior: 150, isolado: 90, core: 60 };
 /** Consumo de oxigênio que continua elevado depois do treino de força. */
 const POS_TREINO = 0.08;
 
-// cardio: kcal líquidas por kg por km, ou MET quando só há tempo
+// Cardio, por tipo:
+//   porKm      kcal líquidas por kg por km (andar e correr), quando a série traz a distância
+//   met        MET bruto, quando só há o tempo
+//   passosMin  passos por minuto que o relógio conta nessa atividade. Esses passos
+//              saem da contagem do dia (energia.js), senão a caminhada registrada
+//              entraria duas vezes: pelos passos e pelo treino
+//   kmh        ritmo típico, pra estimar o tempo de uma série que só tem distância
+//   repsMin    idem, pra quem só conta repetições (pular corda)
+const CAMINHADA = { porKm: 0.5, met: 3.5, passosMin: 110, kmh: 5 };
+const CORRIDA = { porKm: 0.9, met: 8.3, passosMin: 165, kmh: 9.5 };
+// esteira sem ritmo conhecido: caminhada rápida (quem corre costuma anotar a distância)
+const ESTEIRA = { ...CAMINHADA, met: 4.3, esteira: true };
+const CARDIO_PADRAO = { met: 6 };
 const CARDIO_TIPOS = [
-  [/walk|caminhada/, { porKm: 0.5, met: 3.5 }],
-  [/\brun(ning)?\b|corrida|treadmill|esteira/, { porKm: 0.9, met: 8.3 }],
-  [/bike|cycling|bicicleta|spinning/, { met: 6.8 }],
-  [/elliptical|eliptico/, { met: 5 }],
-  [/row|remo/, { met: 7 }],
-  [/stair|escada/, { met: 8.8 }],
-  [/jump rope|pular corda/, { met: 11 }],
-  [/swim|natacao/, { met: 6 }],
+  [/treadmill|esteira/, ESTEIRA],
+  [/walk|caminhada|hik|trilha/, CAMINHADA],
+  [/\brun(ning)?\b|corrida|\bjog/, CORRIDA],
+  [/bike|cycling|bicicleta|spinning/, { met: 6.8, kmh: 20 }],
+  [/elliptical|eliptico/, { met: 5, kmh: 8 }],
+  [/row|remo/, { met: 7, kmh: 13 }],
+  [/stair|escada/, { met: 8.8, passosMin: 80 }],
+  [/jump rope|pular corda/, { met: 11, repsMin: 120 }],
+  [/swim|natacao/, { met: 6, kmh: 2.5 }],
   [/hiit/, { met: 8 }],
 ];
+/** Na esteira, quem diz se foi caminhada ou corrida é o ritmo: de 7 km/h pra cima é corrida. */
+const KMH_DE_CORRIDA = 7;
 
-function gastoDoCardio(e, pesoKg) {
-  const t = semAcento(e.titulo);
-  const tipo = CARDIO_TIPOS.find(([regra]) => regra.test(t))?.[1] ?? { met: 6 };
+// Tetos contra erro de digitação (5.000.000 m numa série não pode virar 380 mil kcal).
+const MAX_SEG_DE_CARDIO = 4 * 3600;
+const MAX_M_DE_CARDIO = 60000;
+/** O mesmo teto de quando a pessoa corrige o gasto à mão. */
+export const MAX_KCAL_DO_TREINO = 5000;
+
+const tipoDoCardio = (titulo) => {
+  const t = semAcento(titulo);
+  return CARDIO_TIPOS.find(([regra]) => regra.test(t))?.[1] ?? CARDIO_PADRAO;
+};
+
+/**
+ * Um exercício de cardio. → { kcal, seg, passos, semTempo }
+ * `passos` = quantos passos o relógio deve ter contado ali; `semTempo` = nenhuma
+ * série trouxe tempo, distância ou repetições que dessem pra virar tempo.
+ */
+function gastoDoCardio(e, { pesoKg, alturaCm = null, sexo = 'm' }) {
+  const base = tipoDoCardio(e.titulo);
   let kcal = 0;
   let seg = 0;
+  let passos = 0;
   for (const s of e.series ?? []) {
-    seg += s.seg ?? 0;
-    if (tipo.porKm && s.m) kcal += tipo.porKm * pesoKg * (s.m / 1000);
-    else if (s.seg) kcal += (tipo.met - 1) * pesoKg * (s.seg / 3600);
+    const m = Math.min(s.m ?? 0, MAX_M_DE_CARDIO);
+    let dur = Math.min(s.seg ?? 0, MAX_SEG_DE_CARDIO);
+    let tipo = base;
+    if (base.esteira && m && dur) tipo = (m / dur) * 3.6 >= KMH_DE_CORRIDA ? CORRIDA : CAMINHADA;
+    if (!dur && m && tipo.kmh) dur = (m / 1000 / tipo.kmh) * 3600;
+    if (!dur && s.reps && tipo.repsMin) dur = (s.reps / tipo.repsMin) * 60;
+    dur = Math.min(dur, MAX_SEG_DE_CARDIO);
+    if (tipo.porKm && m) kcal += tipo.porKm * pesoKg * (m / 1000);
+    else if (dur) kcal += (tipo.met - 1) * pesoKg * (dur / 3600);
+    seg += dur;
+    if (tipo.passosMin) {
+      // andando, a distância dividida pela passada dá exatamente os passos do modelo de passos
+      const pelaDistancia = tipo === CAMINHADA && m && alturaCm > 0;
+      passos += pelaDistancia ? m / comprimentoDoPasso(alturaCm, sexo) : (dur / 60) * tipo.passosMin;
+    }
   }
-  return { kcal, seg };
+  return { kcal, seg, passos, semTempo: seg === 0 && (e.series ?? []).length > 0, met: base.met, passosMin: base.passosMin ?? 0 };
 }
 
 /** Tempo sob tensão de uma série: ~3 s por repetição mais o ajuste, entre 12 e 90 s. */
@@ -212,22 +256,27 @@ const segundosDaSerie = (s) => (s.seg ? Math.min(s.seg, 600) : Math.min(90, Math
  * Quanto um treino gastou ALÉM do repouso (o basal já conta as horas do dia).
  *   pesoKg       peso da pessoa no dia
  *   duracaoMin   duração real, se houver (início e fim do Hevy); senão é estimada
- * → { kcal, duracaoMin, series, estimada, partes: { series, descanso, cardio, posTreino } }
+ *   alturaCm, sexo   pra passada (os passos do cardio a pé)
+ * → { kcal, duracaoMin, series, passos, estimada, partes: { series, descanso, cardio, posTreino } }
  */
-export function gastoDoTreino(exercicios = [], { pesoKg, duracaoMin = null } = {}) {
-  if (!(pesoKg > 0)) return { kcal: 0, duracaoMin: duracaoMin ?? 0, series: 0, estimada: duracaoMin == null, partes: { series: 0, descanso: 0, cardio: 0, posTreino: 0 } };
+export function gastoDoTreino(exercicios = [], { pesoKg, duracaoMin = null, alturaCm = null, sexo = 'm' } = {}) {
+  if (!(pesoKg > 0)) return { kcal: 0, duracaoMin: duracaoMin ?? 0, series: 0, passos: 0, estimada: duracaoMin == null, partes: { series: 0, descanso: 0, cardio: 0, posTreino: 0 } };
   let kcalSeries = 0;
   let segSeries = 0;
   let descansoPadrao = 0;
   let nSeries = 0;
   let kcalCardio = 0;
   let segCardio = 0;
+  let passosCardio = 0;
+  const cardioSemTempo = [];
 
   for (const e of exercicios) {
     if (e.classe === 'cardio') {
-      const c = gastoDoCardio(e, pesoKg);
+      const c = gastoDoCardio(e, { pesoKg, alturaCm, sexo });
+      if (c.semTempo) cardioSemTempo.push(c);
       kcalCardio += c.kcal;
       segCardio += c.seg;
+      passosCardio += c.passos;
       continue;
     }
     const met = MET_DA_SERIE[e.classe] ?? MET_DA_SERIE.isolado;
@@ -241,6 +290,27 @@ export function gastoDoTreino(exercicios = [], { pesoKg, duracaoMin = null } = {
     }
   }
 
+  if (duracaoMin != null) {
+    const real = duracaoMin * 60;
+    // cardio anotado sem tempo ("Cycling" só com o nome): fica com o que sobra do relógio
+    const sobra = real - segSeries - descansoPadrao - segCardio;
+    if (cardioSemTempo.length && sobra > 60) {
+      const cada = Math.min(MAX_SEG_DE_CARDIO, sobra / cardioSemTempo.length);
+      for (const c of cardioSemTempo) {
+        kcalCardio += (c.met - 1) * pesoKg * (cada / 3600);
+        passosCardio += (cada / 60) * c.passosMin;
+        segCardio += cada;
+      }
+    }
+    // e o cardio não dura mais que o treino inteiro (72.000 s digitados num treino de 1 h)
+    if (segCardio > real) {
+      const corte = real / segCardio;
+      kcalCardio *= corte;
+      passosCardio *= corte;
+      segCardio = real;
+    }
+  }
+
   // Com a duração real, o descanso é o que sobra do relógio — mas preso entre
   // meio e o dobro do típico, pra um treino esquecido aberto não virar 4 h de gasto.
   let segDescanso = descansoPadrao;
@@ -250,12 +320,14 @@ export function gastoDoTreino(exercicios = [], { pesoKg, duracaoMin = null } = {
   }
   const kcalDescanso = (MET_DO_DESCANSO - 1) * pesoKg * (segDescanso / 3600);
   const posTreino = (kcalSeries + kcalDescanso) * POS_TREINO;
-  const total = kcalSeries + kcalDescanso + kcalCardio + posTreino;
+  const total = Math.min(MAX_KCAL_DO_TREINO, kcalSeries + kcalDescanso + kcalCardio + posTreino);
 
   return {
     kcal: Math.round(total),
     duracaoMin: Math.round(duracaoMin ?? (segSeries + segDescanso + segCardio) / 60),
     series: nSeries,
+    /** passos que o relógio contou durante o cardio a pé deste treino */
+    passos: Math.round(passosCardio),
     estimada: duracaoMin == null,
     partes: {
       series: Math.round(kcalSeries),
@@ -276,7 +348,27 @@ export const INTENSIDADES = [
 
 export function gastoPorTempo({ pesoKg, minutos, intensidade = 'moderada' }) {
   const met = INTENSIDADES.find((i) => i.id === intensidade)?.met ?? 5;
-  return Math.round((met - 1) * pesoKg * (minutos / 60));
+  return Math.min(MAX_KCAL_DO_TREINO, Math.round((met - 1) * pesoKg * (minutos / 60)));
+}
+
+// Atividade lançada à mão, pelo nome: passos por minuto que o relógio conta nela.
+// Num jogo a pessoa corre, anda e para: a média fica bem abaixo de uma corrida.
+const PASSOS_POR_NOME = [
+  // sobre rodas, na água ou sentado não tem passo ("andar de bicicleta" não é caminhada)
+  [/bicicleta|bike|pedal|cicl|spinning|natacao|nadar|swim|remo|\brow|patins|skate|surf|cavalo/, 0],
+  [/corrida|correr|\brun|\bjog|trote/, 165],
+  [/caminhada|caminhar|\bandar\b|\bwalk|trilha|hik|passeio|esteira|treadmill/, 110],
+  [/futebol|futsal|society|soccer|basquete|basket|handebol|tenis|tennis|padel|volei|rugby|danca|dance|zumba|escada|stair/, 80],
+];
+
+/**
+ * Passos que o relógio deve ter contado numa atividade lançada à mão (0 se ela
+ * não é a pé: bicicleta, natação, musculação). Saem da contagem do dia.
+ */
+export function passosPorTempo({ nome, minutos }) {
+  const t = semAcento(nome);
+  const porMin = PASSOS_POR_NOME.find(([regra]) => regra.test(t))?.[1] ?? 0;
+  return Math.round(porMin * Math.max(0, Number(minutos) || 0));
 }
 
 // ---------- modelos prontos (pra quem não usa o Hevy) ----------
@@ -368,13 +460,14 @@ export const MODELOS = [
  * Monta o treino do dia a partir de uma lista de exercícios (de onde vier).
  * É o que fica gravado no dia: nome, gasto, duração e o volume por grupo.
  */
-export function montarTreino({ nome, origem, exercicios, pesoKg, duracaoMin = null, extra = {} }) {
+export function montarTreino({ nome, origem, exercicios, pesoKg, alturaCm = null, sexo = 'm', duracaoMin = null, extra = {} }) {
   const lista = exercicios.map((e) => (e.classe ? e : normalizarExercicio(e)));
-  const gasto = gastoDoTreino(lista, { pesoKg, duracaoMin });
+  const gasto = gastoDoTreino(lista, { pesoKg, alturaCm, sexo, duracaoMin });
   return {
     nome: String(nome ?? 'Treino').slice(0, 80),
     origem,
     kcal: gasto.kcal,
+    ...(gasto.passos > 0 ? { passos: gasto.passos } : {}),
     duracaoMin: gasto.duracaoMin,
     duracaoEstimada: gasto.estimada,
     series: gasto.series,
