@@ -40,7 +40,7 @@ function modelo() {
       <p class="rotulo">Você gastou</p>
       <p class="heroi" style="margin-top:6px"><b class="numero">${num(g.total)}</b><span class="suave">kcal</span></p>
       ${parcelasDoGasto(g)}
-      <p class="fraco nota-p">Repouso pela fórmula ${g.formula === 'katch' ? 'de Katch-McArdle (usa a sua massa magra)' : 'de Mifflin-St Jeor'}; passos e andares pelo seu peso e altura; treino pelas séries e pelo descanso.</p>
+      <p class="fraco nota-p">Repouso pela fórmula ${g.formula === 'katch' ? 'de Katch-McArdle (usa a sua massa magra)' : 'de Mifflin-St Jeor'}; passos e andares pelo seu peso e altura; treino pelas séries e pelo descanso.${g.passosDescontados > 0 ? ` Dos passos do dia, ${num(g.passosDescontados)} foram dados no treino e contam só lá.` : ''}</p>
     </div>
     <div class="conta-final numero">
       <div><span>Comeu</span><b>${num(r.consumido.kcal)}</b></div>
