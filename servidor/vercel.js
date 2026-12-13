@@ -31,6 +31,9 @@ function montar() {
     connectionTimeoutMillis: 10_000,
     ssl: /sslmode=disable/.test(url) ? false : { rejectUnauthorized: true },
   });
+  // o Neon fecha conexões paradas (a função congelada não vê o tempo passar): sem
+  // este ouvinte, o 'error' da conexão ociosa derruba o processo inteiro
+  pool.on('error', (erro) => console.error('[shape] pg', erro.message));
   const app = criarApp({
     repo: criarRepoPg(conexaoPg(pool)),
     admins: lerAdmins(process.env.SHAPE_ADMINS || ADMINS_PADRAO),
