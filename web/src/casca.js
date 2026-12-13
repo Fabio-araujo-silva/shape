@@ -1,21 +1,139 @@
-// A casca do app depois de entrar. (Primeira versão: só confirma a conta; as
-// telas de diário, corpo e ajustes entram nos próximos passos.)
-import { conta } from './api.js';
-import { delegar, html, trocarTela } from './dom.js';
-import { icone, MARCA } from './icones.js';
+// A casca do app: topo (dia + BF sempre à vista), a tela da aba e a barra de
+// baixo com o botão de adicionar no meio.
+import { somarDias } from '../../nucleo/datas.js';
+import { avisarErro } from './avisos.js';
+import { $, delegar, diaPorExtenso, html, num, pintar, trocarTela } from './dom.js';
+import { assinar, conferirHoje, iniciarLoja, irPara, loja, recarregar } from './estado.js';
+import { fecharFolhas } from './folha.js';
+import { icone } from './icones.js';
 
-export function abrirApp(eu) {
-  const tela = trocarTela(
-    html`<main class="porta">
-      ${MARCA}
-      <h1>Olá, <em>${(eu.conta.nome || eu.conta.email).split(' ')[0]}</em>.</h1>
-      <p class="frase">Sua conta está liberada. O diário, a água e o corpo em 3D estão chegando aqui.</p>
-      <div class="quem">
-        ${eu.conta.foto ? html`<img src="${eu.conta.foto}" alt="" referrerpolicy="no-referrer">` : html`<span class="sem-foto">${icone('pessoa', 20)}</span>`}
-        <div><b>${eu.conta.nome || eu.conta.email}</b><small>${eu.conta.email}${eu.conta.admin ? ' · dono' : ''}</small></div>
-      </div>
-      <div class="acoes"><button class="botao suave largo" data-acao="sair">Sair</button></div>
-    </main>`,
+const ABAS = [
+  { id: 'hoje', nome: 'Hoje', icone: 'hoje', carregar: () => import('./telas/hoje.js') },
+  { id: 'diario', nome: 'Diário', icone: 'diario', carregar: () => import('./telas/diario.js') },
+  { id: 'corpo', nome: 'Corpo', icone: 'corpo', carregar: () => import('./telas/corpo.js') },
+  { id: 'mais', nome: 'Mais', icone: 'menu', carregar: () => import('./telas/mais.js') },
+];
+
+const abaDoEndereco = () => ABAS.find((a) => a.id === location.hash.replace(/^#\/?/, '').split('/')[0]) ?? ABAS[0];
+
+function nomeDoDia(dia, hoje) {
+  if (dia === hoje) return 'Hoje';
+  if (dia === somarDias(hoje, -1)) return 'Ontem';
+  if (dia === somarDias(hoje, 1)) return 'Amanhã';
+  return `${Number(dia.slice(8, 10))}/${dia.slice(5, 7)}`;
+}
+
+export async function abrirApp(eu) {
+  iniciarLoja(eu);
+  if (!loja.perfil?.pronto) {
+    const { telaComeco } = await import('./telas/comeco.js');
+    return telaComeco(montarCasca);
+  }
+  return montarCasca();
+}
+
+function montarCasca() {
+  const raiz = trocarTela(
+    html`<header class="topo">
+        <div class="dia-nav">
+          <button class="redondo" data-acao="dia-antes" aria-label="Dia anterior">${icone('voltar', 22)}</button>
+          <button class="dia-atual" data-acao="escolher-dia" aria-label="Escolher o dia"><b></b><small></small></button>
+          <button class="redondo" data-acao="dia-depois" aria-label="Próximo dia">${icone('avancar', 22)}</button>
+          <input type="date" class="so-leitor" id="calendario" tabindex="-1" aria-hidden="true">
+        </div>
+        <button class="chip-corpo" data-acao="abrir-corpo" aria-label="Seu percentual de gordura. Abrir o corpo.">
+          ${icone('corpo', 20)}<span><small>BF</small><b class="numero"></b></span>
+        </button>
+      </header>
+      <main class="tela" id="tela"></main>
+      <nav class="barra" aria-label="Abas">
+        ${ABAS.slice(0, 2).map((a) => html`<a class="aba" href="#/${a.id}" data-aba="${a.id}">${icone(a.icone, 24)}<span>${a.nome}</span></a>`)}
+        <button class="aba-mais" data-acao="adicionar" aria-label="Adicionar comida">${icone('mais', 28)}</button>
+        ${ABAS.slice(2).map((a) => html`<a class="aba" href="#/${a.id}" data-aba="${a.id}">${icone(a.icone, 24)}<span>${a.nome}</span></a>`)}
+      </nav>`,
+    'app',
   );
-  delegar(tela, { sair: () => conta.sair() });
+
+  const tela = $('#tela', raiz);
+  const calendario = $('#calendario', raiz);
+  let atual = null; // { aba, controle }
+  let vez = 0;
+
+  function pintarTopo() {
+    const { dia, hoje, estado } = loja;
+    $('.dia-atual b', raiz).textContent = nomeDoDia(dia, hoje);
+    $('.dia-atual small', raiz).textContent = diaPorExtenso(dia);
+    $('[data-acao="dia-depois"]', raiz).disabled = dia >= hoje;
+    const bf = estado?.corpo?.bf;
+    $('.chip-corpo b', raiz).textContent = bf != null ? `${num(bf * 100, 1)}%` : '—';
+  }
+
+  async function abrirAba() {
+    const aba = abaDoEndereco();
+    const minhaVez = ++vez;
+    for (const a of raiz.querySelectorAll('.aba')) {
+      if (a.dataset.aba === aba.id) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    }
+    if (atual?.aba === aba) return;
+    let modulo;
+    try {
+      modulo = await aba.carregar();
+    } catch (erro) {
+      if (minhaVez === vez) pintar(tela, html`<div class="cartao vazio"><b>Não carregou</b>Confira a internet e toque na aba de novo.</div>`);
+      return;
+    }
+    if (minhaVez !== vez) return;
+    atual?.controle?.desmontar?.();
+    tela.replaceChildren();
+    scrollTo(0, 0);
+    atual = { aba, controle: modulo.montar(tela) };
+    atual.controle.atualizar?.(loja);
+  }
+
+  assinar(() => {
+    pintarTopo();
+    atual?.controle?.atualizar?.(loja);
+  });
+
+  delegar(raiz, {
+    'dia-antes': () => irPara(somarDias(loja.dia, -1)),
+    'dia-depois': () => loja.dia < loja.hoje && irPara(somarDias(loja.dia, 1)),
+    'escolher-dia': () => {
+      calendario.max = loja.hoje;
+      calendario.value = loja.dia;
+      try {
+        calendario.showPicker();
+      } catch {
+        if (loja.dia !== loja.hoje) irPara(loja.hoje);
+      }
+    },
+    'abrir-corpo': () => {
+      location.hash = '#/corpo';
+    },
+    adicionar: async () => {
+      try {
+        const { abrirAdicionar } = await import('./telas/adicionar.js');
+        abrirAdicionar();
+      } catch (erro) {
+        avisarErro(erro);
+      }
+    },
+  });
+  calendario.addEventListener('change', () => {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(calendario.value) && calendario.value <= loja.hoje) irPara(calendario.value);
+  });
+
+  addEventListener('hashchange', () => {
+    fecharFolhas();
+    abrirAba();
+  });
+  // voltou pro app (celular desbloqueado, aba reaberta): confere o dia e busca o que mudou
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && !conferirHoje()) recarregar();
+  });
+
+  pintarTopo();
+  abrirAba();
+  irPara(loja.dia);
 }
