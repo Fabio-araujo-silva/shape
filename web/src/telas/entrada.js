@@ -15,12 +15,18 @@ export function telaEntrar() {
         ${conta.disponivel()
           ? html`<button class="botao branco largo" data-acao="entrar">${GOOGLE}<span>Entrar com Google</span></button>`
           : html`<p class="nota">Não consegui carregar o login (sem internet?). Recarregue a página.</p>`}
+        <button class="botao suave largo" data-acao="demo">Ver uma demonstração</button>
       </div>
       ${erro && html`<p class="nota">${erro}</p>`}
-      <p class="nota">O acesso é por convite: depois de entrar, o dono precisa liberar a sua conta.</p>
+      <p class="nota">O acesso é por convite: depois de entrar, o dono precisa liberar a sua conta. A demonstração roda só no seu navegador, com dados de exemplo.</p>
     </main>`,
   );
-  delegar(tela, { entrar: () => conta.entrar() });
+  delegar(tela, {
+    entrar: () => conta.entrar(),
+    demo: () => {
+      location.href = `${location.pathname}?demo`;
+    },
+  });
 }
 
 function cartaoDaConta(c) {
