@@ -1,0 +1,130 @@
+/* Telas de antes do app: entrar, aguardar a liberação e erro de carga. */
+
+.porta {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 28px 24px calc(28px + var(--seguro-baixo));
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* um clarão discreto na cor do app, no lugar de ilustração */
+.porta::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: -18%;
+  width: 150vmax;
+  height: 90vmax;
+  max-width: 1100px;
+  max-height: 700px;
+  translate: -50% 0;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--destaque) 20%, transparent), transparent 72%);
+}
+
+.porta .marca {
+  width: 60px;
+  height: 60px;
+  margin-bottom: 26px;
+}
+
+.porta h1 {
+  font-size: clamp(34px, 9.5vw, 44px);
+  font-weight: 750;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.porta h1 em {
+  font-style: normal;
+  color: var(--destaque);
+}
+
+.porta .frase {
+  margin-top: 14px;
+  max-width: 34ch;
+  font-size: 17px;
+  color: var(--texto-2);
+  text-wrap: pretty;
+}
+
+.porta .acoes {
+  margin-top: 34px;
+  display: grid;
+  gap: 10px;
+}
+
+.porta .nota {
+  margin-top: 18px;
+  font-size: 13px;
+  color: var(--texto-3);
+  text-wrap: pretty;
+}
+
+.porta .quem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 26px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--cartao);
+}
+
+.porta .quem img,
+.porta .quem .sem-foto {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--cartao-3);
+  display: grid;
+  place-items: center;
+  color: var(--texto-2);
+  object-fit: cover;
+}
+
+.porta .quem b {
+  display: block;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.porta .quem small {
+  display: block;
+  font-size: 13px;
+  color: var(--texto-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.porta .quem div {
+  min-width: 0;
+}
+
+.selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin-bottom: 18px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gordura) 16%, transparent);
+  color: var(--gordura);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.selo.negado {
+  background: color-mix(in srgb, var(--perigo) 16%, transparent);
+  color: var(--perigo);
+}
