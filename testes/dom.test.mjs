@@ -34,6 +34,8 @@ test('lerNumero: vírgula decimal, ponto de milhar e ponto decimal', () => {
 test('números por extenso do jeito brasileiro', () => {
   assert.equal(num(12345.6), '12.346');
   assert.equal(num(84.55, 1), '84,6');
+  assert.equal(num(0.0462, 3), '0,046'); // calorias por passo: três casas
+  assert.equal(num(12, 2), '12,00');
   assert.equal(num(NaN), '–');
   assert.equal(gramas(162.4), '162');
   assert.equal(gramas(7.25), '7,3');

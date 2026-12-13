@@ -76,14 +76,15 @@ export function delegar(raiz, acoes, tipo = 'click') {
 
 // ---------- números e datas, em português ----------
 
-const nf = (casas) => new Intl.NumberFormat('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
-const NF = [nf(0), nf(1), nf(2)];
+const NF = [];
+/** O formatador de N casas, criado na primeira vez que alguém pede. */
+const nf = (casas) => (NF[casas] ??= new Intl.NumberFormat('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas }));
 
-/** 1234.5 → "1.235" (ou com casas). */
-export const num = (n, casas = 0) => (Number.isFinite(n) ? NF[casas].format(n) : '–');
+/** 1234.5 → "1.235" (ou com casas: num(0.0462, 3) → "0,046"). */
+export const num = (n, casas = 0) => (Number.isFinite(n) ? nf(casas).format(n) : '–');
 
 /** Gramas de macro: inteiro acima de 10, uma casa abaixo. */
-export const gramas = (n) => (Number.isFinite(n) ? (Math.abs(n) >= 10 ? NF[0].format(n) : NF[1].format(n).replace(/,0$/, '')) : '–');
+export const gramas = (n) => (Number.isFinite(n) ? (Math.abs(n) >= 10 ? nf(0).format(n) : nf(1).format(n).replace(/,0$/, '')) : '–');
 
 /** 950 → "950 ml"; 2850 → "2,85 L" */
 export const litros = (ml) => (ml >= 1000 ? `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(ml / 1000)} L` : `${num(ml)} ml`);
