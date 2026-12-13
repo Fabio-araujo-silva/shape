@@ -1,7 +1,7 @@
 // Ajustes da pessoa: metas do dia, perfil, as refeições do diário e os
 // números finos do gasto (kcal por passo, por andar e o "dia a dia").
 import { kcalPorAndar, kcalPorPasso, FATOR_DIA_A_DIA } from '../../../nucleo/energia.js';
-import { REFEICOES_PADRAO, RITMOS, refeicoesDe } from '../../../nucleo/metas.js';
+import { IDADE_MAXIMA, IDADE_MINIMA, nascimentoValido, REFEICOES_PADRAO, RITMOS, refeicoesDe } from '../../../nucleo/metas.js';
 import { api } from '../api.js';
 import { avisar, comBotao } from '../avisos.js';
 import { $, html, lerNumero, num } from '../dom.js';
@@ -113,7 +113,7 @@ export function abrirPerfil() {
           <button type="button" class="pilula" data-acao="sexo" data-v="f" aria-pressed="${sexo === 'f'}">Feminino</button>
         </div>
       </div>
-      <label class="campo" style="margin-top:14px"><span>Data de nascimento</span><input name="nascimento" type="date" min="1920-01-01" max="${loja.hoje}" value="${p.nascimento ?? ''}"></label>
+      <label class="campo" style="margin-top:14px"><span>Data de nascimento</span><input name="nascimento" type="date" min="${Number(loja.hoje.slice(0, 4)) - IDADE_MAXIMA}-01-01" max="${Number(loja.hoje.slice(0, 4)) - IDADE_MINIMA}${loja.hoje.slice(4)}" value="${p.nascimento ?? ''}"></label>
       <label class="campo" style="margin-top:12px"><span>Altura</span><span class="com-unidade"><input name="alturaCm" inputmode="numeric" autocomplete="off" value="${v(p.alturaCm)}"><i>cm</i></span></label>
       <p class="fraco nota-p">O peso e as medidas ficam na aba Corpo. Fuso horário do seu dia: ${p.fuso ?? 'o do aparelho'}.</p>
       <div class="folha-acoes"><button class="botao largo" data-acao="salvar">Salvar</button></div>
@@ -130,6 +130,7 @@ export function abrirPerfil() {
           const alturaCm = lerNumero(f.alturaCm.value);
           if (!(alturaCm >= 100 && alturaCm <= 250)) throw new Error('Altura em centímetros (ex.: 175).');
           if (!f.nascimento.value) throw new Error('Preencha a data de nascimento.');
+          if (!nascimentoValido(f.nascimento.value, loja.hoje)) throw new Error(`As contas do app valem pra adultos: a idade precisa ficar entre ${IDADE_MINIMA} e ${IDADE_MAXIMA} anos.`);
           await salvarPerfil({ sexo, nascimento: f.nascimento.value, alturaCm });
           folha.fechar();
           avisar('Perfil salvo');
