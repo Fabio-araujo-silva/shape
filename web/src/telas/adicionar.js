@@ -148,8 +148,12 @@ export function abrirAdicionar({ refeicao = null } = {}) {
   const campo = $('#add-busca', folha.corpo);
 
   function pintarRefeicoes() {
-    pintar($('#add-refeicoes', folha.corpo), html`${refeicoesDe(loja.perfil).map((r) => html`<button class="pilula" data-acao="refeicao" data-id="${r.id}" aria-pressed="${r.id === s.refeicao}">${r.nome}</button>`)}`);
+    const fila = $('#add-refeicoes', folha.corpo);
+    pintar(fila, html`${refeicoesDe(loja.perfil).map((r) => html`<button class="pilula" data-acao="refeicao" data-id="${r.id}" aria-pressed="${r.id === s.refeicao}">${r.nome}</button>`)}`);
     folha.titulo(`Adicionar em ${nomeDaRefeicao(s.refeicao)}`);
+    // a fileira rola de lado: a refeição escolhida (jantar, ceia) não pode ficar cortada na borda
+    const ativa = $('[aria-pressed="true"]', fila);
+    if (ativa) fila.scrollLeft += ativa.getBoundingClientRect().left - fila.getBoundingClientRect().left - (fila.clientWidth - ativa.offsetWidth) / 2;
   }
 
   function pintarLista() {
