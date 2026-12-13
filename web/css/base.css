@@ -26,6 +26,8 @@
   --gordura: #d28e05;
   --carbo: #00a888;
   --gasto: #9887ef;
+  /* músculo trabalhado: um matiz só, do grafite do corpo até este coral */
+  --ativacao: #ff7a52;
   /* estado (sempre com ícone e texto junto, nunca só a cor) */
   --bom: #0aac23;
   --atencao: #fbb315;
@@ -113,6 +115,8 @@ svg {
   margin: 0 auto;
   min-height: 100dvh;
   position: relative;
+  /* nada do app pode alargar a página (a barra de baixo é presa na largura da tela) */
+  overflow-x: clip;
 }
 
 .numero {
