@@ -106,13 +106,13 @@ const PUSH = [
 ];
 
 // Referência: o Compêndio de Atividades Físicas dá 3,5 MET (bruto) pra musculação de 8 a 15
-// repetições e 6 MET pra esforço vigoroso. Em 53 min, 103 kg: 3,5 MET ≈ 230 kcal líquidas.
-test('gasto: um Push de 22 séries pra 103 kg fica entre 220 e 400 kcal líquidas', () => {
-  const g = gastoDoTreino(PUSH, { pesoKg: 103 });
+// repetições e 6 MET pra esforço vigoroso. Em 53 min, 85 kg: 3,5 MET ≈ 190 kcal líquidas.
+test('gasto: um Push de 22 séries pra 85 kg fica entre 180 e 330 kcal líquidas', () => {
+  const g = gastoDoTreino(PUSH, { pesoKg: 85 });
   assert.equal(g.series, 22);
   assert.equal(g.estimada, true);
-  assert.ok(g.kcal >= 220 && g.kcal <= 400, `kcal = ${g.kcal}`);
-  const metBruto = (g.kcal / 1.08 / (103 * (g.duracaoMin / 60))) + 1;
+  assert.ok(g.kcal >= 180 && g.kcal <= 330, `kcal = ${g.kcal}`);
+  const metBruto = (g.kcal / 1.08 / (85 * (g.duracaoMin / 60))) + 1;
   assert.ok(metBruto >= 3.3 && metBruto <= 4.5, `MET médio = ${metBruto.toFixed(2)}`);
   assert.ok(g.duracaoMin >= 50 && g.duracaoMin <= 80, `duração = ${g.duracaoMin}`);
   perto(g.partes.series + g.partes.descanso + g.partes.cardio + g.partes.posTreino, g.kcal, 2);
@@ -122,15 +122,15 @@ test('gasto: um Push de 22 séries pra 103 kg fica entre 220 e 400 kcal líquida
 test('gasto: perna gasta mais que braço com as mesmas séries, e peso maior gasta mais', () => {
   const perna = [normalizarExercicio({ titulo: 'Squat (Barbell)', primario: 'quadriceps', series: series(5, 8) })];
   const braco = [normalizarExercicio({ titulo: 'Bicep Curl', primario: 'biceps', series: series(5, 8) })];
-  assert.ok(gastoDoTreino(perna, { pesoKg: 103 }).kcal > gastoDoTreino(braco, { pesoKg: 103 }).kcal * 1.5);
-  assert.ok(gastoDoTreino(PUSH, { pesoKg: 103 }).kcal > gastoDoTreino(PUSH, { pesoKg: 70 }).kcal);
+  assert.ok(gastoDoTreino(perna, { pesoKg: 85 }).kcal > gastoDoTreino(braco, { pesoKg: 85 }).kcal * 1.5);
+  assert.ok(gastoDoTreino(PUSH, { pesoKg: 85 }).kcal > gastoDoTreino(PUSH, { pesoKg: 70 }).kcal);
 });
 
 test('gasto: a duração real manda, mas um treino esquecido aberto não vira 4 horas', () => {
-  const estimado = gastoDoTreino(PUSH, { pesoKg: 103 });
-  const real = gastoDoTreino(PUSH, { pesoKg: 103, duracaoMin: 90 });
-  const esquecido = gastoDoTreino(PUSH, { pesoKg: 103, duracaoMin: 300 });
-  const corrido = gastoDoTreino(PUSH, { pesoKg: 103, duracaoMin: 20 });
+  const estimado = gastoDoTreino(PUSH, { pesoKg: 85 });
+  const real = gastoDoTreino(PUSH, { pesoKg: 85, duracaoMin: 90 });
+  const esquecido = gastoDoTreino(PUSH, { pesoKg: 85, duracaoMin: 300 });
+  const corrido = gastoDoTreino(PUSH, { pesoKg: 85, duracaoMin: 20 });
   assert.equal(real.estimada, false);
   assert.equal(real.duracaoMin, 90);
   assert.ok(real.kcal > estimado.kcal);
@@ -139,13 +139,13 @@ test('gasto: a duração real manda, mas um treino esquecido aberto não vira 4 
 });
 
 test('gasto: cardio por distância (corrida) e por tempo (bike), e sem peso não inventa', () => {
-  const corrida = gastoDoTreino([normalizarExercicio({ titulo: 'Running', primario: 'cardio', series: [{ seg: 1800, m: 5000 }] })], { pesoKg: 103 });
-  perto(corrida.kcal, 0.9 * 103 * 5, 2);
+  const corrida = gastoDoTreino([normalizarExercicio({ titulo: 'Running', primario: 'cardio', series: [{ seg: 1800, m: 5000 }] })], { pesoKg: 85 });
+  perto(corrida.kcal, 0.9 * 85 * 5, 2);
   assert.equal(corrida.duracaoMin, 30);
-  const bike = gastoDoTreino([normalizarExercicio({ titulo: 'Cycling', primario: 'cardio', series: [{ seg: 3600 }] })], { pesoKg: 103 });
-  perto(bike.kcal, 5.8 * 103, 2);
+  const bike = gastoDoTreino([normalizarExercicio({ titulo: 'Cycling', primario: 'cardio', series: [{ seg: 3600 }] })], { pesoKg: 85 });
+  perto(bike.kcal, 5.8 * 85, 2);
   assert.equal(gastoDoTreino(PUSH, {}).kcal, 0);
-  assert.equal(gastoPorTempo({ pesoKg: 103, minutos: 60, intensidade: 'moderada' }), 412);
+  assert.equal(gastoPorTempo({ pesoKg: 85, minutos: 60, intensidade: 'moderada' }), 340);
 });
 
 test('modelos prontos: todo modelo tem gasto e acende alguma coisa', () => {
@@ -156,7 +156,7 @@ test('modelos prontos: todo modelo tem gasto e acende alguma coisa', () => {
     assert.ok(Object.keys(t.volume).length >= 3, m.id);
     assert.equal(t.exercicios.length, m.exercicios.length);
   }
-  const push = montarTreino({ nome: 'Push', origem: 'modelo', exercicios: MODELOS[0].exercicios, pesoKg: 103, extra: { modeloId: 'push' } });
+  const push = montarTreino({ nome: 'Push', origem: 'modelo', exercicios: MODELOS[0].exercicios, pesoKg: 85, extra: { modeloId: 'push' } });
   assert.equal(push.modeloId, 'push');
   assert.ok(push.volume.chest > push.volume.triceps * 0.5);
   assert.equal(push.volume.quadriceps, undefined);
