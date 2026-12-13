@@ -301,6 +301,22 @@ test('metas sugeridas: a conta vem junto, 0 passos vale e os ajustes da pessoa e
   assert.equal(rapido.conta.noPiso, true);
 });
 
+test('perfil: menor de idade, data que não existe e fuso inventado são recusados', async () => {
+  const { ok, pedir } = await montar();
+  for (const nascimento of ['2010-01-01', '1995-02-30', '1890-01-01', '2030-01-01', '']) {
+    const r = await pedir('PUT', '/perfil', { nascimento });
+    assert.equal(r.status, 400, nascimento);
+    assert.equal(r.corpo.campo, 'nascimento');
+  }
+  // os testes rodam em 12/12/2026: quem nasceu em 12/12/2008 faz 18 hoje; no dia seguinte, ainda não
+  assert.equal((await ok('PUT', '/perfil', { nascimento: '2008-12-12' })).perfil.nascimento, '2008-12-12');
+  assert.equal((await pedir('PUT', '/perfil', { nascimento: '2008-12-13' })).status, 400);
+  const fuso = await pedir('PUT', '/perfil', { fuso: 'Lugar/Nenhum' });
+  assert.equal(fuso.status, 400);
+  assert.equal(fuso.corpo.campo, 'fuso');
+  assert.equal((await ok('PUT', '/perfil', { fuso: 'America/Manaus' })).perfil.fuso, 'America/Manaus');
+});
+
 test('biblioteca: recentes, frequentes, alimento próprio e refeição salva', async () => {
   const { ok, pedir } = await montar();
   await ok('POST', `/dia/${DIA}/lancamentos`, { itens: [ARROZ, OVO] });

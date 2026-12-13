@@ -1,5 +1,5 @@
 // Perfil (metas, refeições, ajustes), medidas do corpo e a tela "Corpo".
-import { ehDia, somarDias } from '../../nucleo/datas.js';
+import { diaNoFuso, ehDia, somarDias } from '../../nucleo/datas.js';
 import { limparPerfil, metasSugeridas, RITMOS } from '../../nucleo/metas.js';
 import { ativacoes, somarVolumes } from '../../nucleo/treino.js';
 import { Falha } from '../roteador.js';
@@ -33,8 +33,10 @@ export function limparMedida(bruto, anterior = {}) {
 
 export function rotasDoPerfil(r) {
   // Grava o que vier (só os campos conhecidos). Serve pro começo e pros ajustes.
-  r.em('PUT /perfil', async ({ corpo, repo, pessoa }) => {
-    const perfil = await repo.alterar(pessoa.id, 'perfil', '', (atual) => validar(() => limparPerfil(corpo, atual ?? {})));
+  r.em('PUT /perfil', async ({ corpo, repo, pessoa, agora }) => {
+    const perfil = await repo.alterar(pessoa.id, 'perfil', '', (atual) =>
+      validar(() => limparPerfil(corpo, atual ?? {}, { hoje: diaNoFuso(agora(), typeof corpo.fuso === 'string' ? corpo.fuso : atual?.fuso || undefined) })),
+    );
     return { perfil };
   });
 
