@@ -2,11 +2,14 @@
 // ambiente. O que não estiver configurado fica `null` e o app esconde o botão.
 //
 // Aqui só se LÊ o nome das variáveis; valor de segredo nunca entra no código.
+import { criarClienteHevy } from './hevy.js';
 
 export function criarServicos(env = {}) {
   return {
     /** Segredo do próprio app: cifra a chave do Hevy de cada pessoa no banco. */
     segredo: env.SHAPE_SEGREDO || null,
+    /** A chave do Hevy é de cada pessoa; aqui fica só o cliente. */
+    hevy: criarClienteHevy(),
     ia: null,
     ofensiva: null,
   };
