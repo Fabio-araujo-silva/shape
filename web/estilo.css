@@ -1,0 +1,4 @@
+/* Entrada do CSS: o esbuild junta tudo num arquivo só. */
+@import './css/base.css';
+@import './css/componentes.css';
+@import './css/entrada.css';

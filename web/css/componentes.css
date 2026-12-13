@@ -1,0 +1,304 @@
+/* Peças que se repetem: botões, cartões, campos, folhas e avisos. */
+
+/* ---------- botões ---------- */
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 14px;
+  background: var(--destaque);
+  color: var(--sobre-destaque);
+  font-weight: 650;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+  transition: transform 0.08s ease, filter 0.15s ease, background 0.15s ease;
+  user-select: none;
+}
+
+.botao:active {
+  transform: scale(0.97);
+  filter: brightness(0.92);
+}
+
+.botao[disabled] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.botao.largo {
+  display: flex;
+  width: 100%;
+}
+
+.botao.suave {
+  background: var(--cartao-2);
+  color: var(--texto);
+}
+
+.botao.contorno {
+  background: transparent;
+  color: var(--texto);
+  box-shadow: inset 0 0 0 1.5px var(--linha);
+}
+
+.botao.texto {
+  background: transparent;
+  color: var(--destaque);
+  padding: 0 10px;
+  min-height: 40px;
+}
+
+.botao.perigo {
+  background: transparent;
+  color: var(--perigo);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--perigo) 45%, transparent);
+}
+
+.botao.pequeno {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 14px;
+  border-radius: 11px;
+}
+
+.botao.branco {
+  background: #fff;
+  color: #1f1f1f;
+}
+
+/* botão redondo só com ícone */
+.redondo {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--texto-2);
+  transition: background 0.15s ease, transform 0.08s ease;
+}
+
+.redondo:active {
+  background: var(--cartao-2);
+  transform: scale(0.94);
+}
+
+/* ---------- cartões ---------- */
+.cartao {
+  background: var(--cartao);
+  border-radius: var(--raio);
+  padding: 18px;
+}
+
+.cartao + .cartao {
+  margin-top: 12px;
+}
+
+.cartao > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.cartao h2 {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.rotulo {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texto-3);
+}
+
+/* ---------- campos ---------- */
+.campo {
+  display: block;
+}
+
+.campo > span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--texto-2);
+}
+
+.campo input,
+.campo select,
+.entrada {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--raio-p);
+  background: var(--cartao-2);
+  color: var(--texto);
+  font-size: 17px;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.campo input::placeholder,
+.entrada::placeholder {
+  color: var(--texto-3);
+}
+
+.campo input:focus,
+.campo select:focus,
+.entrada:focus {
+  outline: 2px solid var(--destaque);
+  outline-offset: 0;
+}
+
+.campo .com-unidade {
+  position: relative;
+}
+
+.campo .com-unidade input {
+  padding-right: 54px;
+}
+
+.campo .com-unidade i {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  translate: 0 -50%;
+  font-style: normal;
+  font-size: 14px;
+  color: var(--texto-3);
+  pointer-events: none;
+}
+
+.campos-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* seletor de opções em pílulas (sexo, objetivo, refeição…) */
+.pilulas {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pilula {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--cartao-2);
+  color: var(--texto-2);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.pilula[aria-pressed='true'],
+.pilula.ativa {
+  background: var(--destaque);
+  color: var(--sobre-destaque);
+}
+
+/* ---------- avisos rápidos ---------- */
+.avisos {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--barra) + var(--seguro-baixo) + 14px);
+  translate: -50% 0;
+  z-index: 90;
+  display: grid;
+  gap: 8px;
+  width: min(92vw, 480px);
+  pointer-events: none;
+}
+
+.aviso {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px 12px 16px;
+  border-radius: 14px;
+  background: #f3f4f6;
+  color: #14161a;
+  font-size: 15px;
+  font-weight: 550;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
+  pointer-events: auto;
+  animation: aviso-entra 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.aviso.erro {
+  background: #ffdede;
+  color: #4a0d0d;
+}
+
+.aviso span {
+  flex: 1;
+}
+
+.aviso button {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: #14161a;
+  color: #f3f4f6;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.aviso.saindo {
+  opacity: 0;
+  translate: 0 8px;
+  transition: opacity 0.2s ease, translate 0.2s ease;
+}
+
+@keyframes aviso-entra {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+/* ---------- carregando ---------- */
+.carregando {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+}
+
+.giro {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid var(--cartao-3);
+  border-top-color: var(--destaque);
+  animation: giro 0.8s linear infinite;
+}
+
+@keyframes giro {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.esqueleto {
+  border-radius: 10px;
+  background: linear-gradient(90deg, var(--cartao-2) 25%, var(--cartao-3) 50%, var(--cartao-2) 75%);
+  background-size: 200% 100%;
+  animation: brilho 1.3s linear infinite;
+}
+
+@keyframes brilho {
+  to {
+    background-position: -200% 0;
+  }
+}
