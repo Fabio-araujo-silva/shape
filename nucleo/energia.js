@@ -4,7 +4,9 @@
 //              quando o BF foi medido de verdade)
 //   dia a dia  ficar em pé, se mexer, tarefas — tudo que não é passo contado
 //   digestão   efeito térmico do que foi comido (proteína custa caro pra digerir)
-//   passos     custo LÍQUIDO de andar: já sem o que o basal contaria nesse tempo
+//   passos     custo LÍQUIDO de andar: já sem o que o basal contaria nesse tempo.
+//              Os passos dados DENTRO de um treino registrado (caminhada, corrida,
+//              jogo) saem daqui: aquele esforço já está na parcela do treino
 //   escadas    idem, por andar subido
 //   treino     idem, calculado série por série (treino.js)
 //
@@ -70,7 +72,8 @@ export const FATOR_DIA_A_DIA = 0.1;
  * A conta do dia.
  *   corpo     = { sexo, pesoKg, alturaCm, idade, bf?, metodo? }
  *   perfil    = { kcalPorPasso?, kcalPorAndar?, fatorDiaADia? } (ajustes da pessoa, opcionais)
- *   atividade = { passos, andares, treinos: [{ kcal }] }
+ *   atividade = { passos, andares, treinos: [{ kcal, passos? }] }
+ *               (`passos` de um treino = os que o relógio contou durante ele)
  *   consumido = { kcal, p, c, g }
  */
 export function gastoDoDia({ corpo, perfil = {}, atividade = {}, consumido = {} }) {
@@ -81,9 +84,13 @@ export function gastoDoDia({ corpo, perfil = {}, atividade = {}, consumido = {} 
 
   const diaADia = arred(b.kcal * fator);
   const dig = digestao(consumido);
-  const passos = arred((atividade.passos || 0) * porPasso);
+  const treinos = atividade.treinos ?? [];
+  // o relógio conta os passos do dia inteiro, inclusive os da caminhada que virou treino
+  const passosDoDia = Math.max(0, Number(atividade.passos) || 0);
+  const passosDescontados = Math.min(passosDoDia, arred(treinos.reduce((s, t) => s + Math.max(0, Number(t.passos) || 0), 0)));
+  const passos = arred((passosDoDia - passosDescontados) * porPasso);
   const andares = arred((atividade.andares || 0) * porAndar);
-  const treino = arred((atividade.treinos ?? []).reduce((s, t) => s + (Number(t.kcal) || 0), 0));
+  const treino = arred(treinos.reduce((s, t) => s + (Number(t.kcal) || 0), 0));
   const exercicio = passos + andares + treino;
 
   return {
@@ -92,9 +99,11 @@ export function gastoDoDia({ corpo, perfil = {}, atividade = {}, consumido = {} 
     diaADia,
     digestao: dig,
     passos,
+    /** passos do dia que não entraram na parcela "passos" porque já estão num treino */
+    passosDescontados,
     andares,
     treino,
-    /** o que a pessoa "fez" (entra na conta meta − alimentos + exercício) */
+    /** tudo que a pessoa "fez": passos, andares e treinos */
     exercicio,
     total: b.kcal + diaADia + dig + exercicio,
     porPasso,
