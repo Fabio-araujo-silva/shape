@@ -6,6 +6,7 @@ import { comBotao } from '../avisos.js';
 import { $, delegar, html, lerNumero, num, trocarTela } from '../dom.js';
 import { fusoDoAparelho, loja } from '../estado.js';
 import { icone, MARCA } from '../icones.js';
+import { contaDaSugestao } from './sugestao.js';
 
 const COPOS = [250, 500, 750, 950];
 
@@ -26,6 +27,7 @@ export function telaComeco(aoTerminar) {
     passos: perfil.metas?.passos ?? PASSOS_PADRAO,
     copoMl: perfil.copoMl ?? 950,
     metas: null,
+    conta: null,
   };
   const v = (n) => (n == null ? '' : String(n).replace('.', ','));
 
@@ -67,6 +69,7 @@ export function telaComeco(aoTerminar) {
     const m = s.metas;
     return html`<h1>Suas <em>metas</em> por dia.</h1>
       <p class="frase">Sugestão calculada pro seu corpo e pro ritmo escolhido. Troque o que quiser: quem manda é você.</p>
+      ${contaDaSugestao(s.conta, m.kcal)}
       <form id="f" novalidate>
         <label class="campo"><span>Calorias</span><span class="com-unidade"><input name="kcal" inputmode="numeric" autocomplete="off" value="${m.kcal}"><i>kcal</i></span></label>
         <div class="campos-3">
@@ -120,8 +123,9 @@ export function telaComeco(aoTerminar) {
       const passos = lerNumero($('#passos', tela).value);
       if (!(passos >= 0 && passos <= 100000)) throw new Error('Meta de passos inválida.');
       s.passos = Math.round(passos);
-      const r = await api('GET', `/metas/sugestao?ritmo=${s.ritmo}&passos=${s.passos || 1}`);
+      const r = await api('GET', `/metas/sugestao?ritmo=${s.ritmo}&passos=${s.passos}`);
       s.metas = { ...r.metas, passos: s.passos };
+      s.conta = r.conta ?? null;
       s.passo = 3;
     } else {
       const f = $('#f', tela);
