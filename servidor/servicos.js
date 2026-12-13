@@ -1,8 +1,15 @@
 // Serviços de fora (IA, Hevy, ofensiva), montados a partir das variáveis de
 // ambiente. O que não estiver configurado fica `null` e o app esconde o botão.
 //
+//   ANTHROPIC_API_KEY    liga a foto do prato e o "descrever" (Claude)
+//   ELEVENLABS_API_KEY   liga a voz (transcrição); precisa da de cima também
+//   SHAPE_IA_TETO        chamadas de IA por dia (padrão 40)
+//   SHAPE_IA_MODELO      troca o modelo do Claude
+//   SHAPE_BANDECO_URL    endereço do site do bandejão que manda o prato pra cá
+//
 // Aqui só se LÊ o nome das variáveis; valor de segredo nunca entra no código.
 import { criarClienteHevy } from './hevy.js';
+import { criarIa } from './ia.js';
 import { criarClienteOff } from './off.js';
 
 export function criarServicos(env = {}) {
@@ -13,7 +20,10 @@ export function criarServicos(env = {}) {
     hevy: criarClienteHevy(),
     /** Open Food Facts: produtos de mercado pelo nome ou código de barras. */
     off: criarClienteOff(),
-    ia: null,
+    ia: env.ANTHROPIC_API_KEY
+      ? { ...criarIa({ chaveClaude: env.ANTHROPIC_API_KEY, chaveEleven: env.ELEVENLABS_API_KEY || null, modelo: env.SHAPE_IA_MODELO || undefined }), teto: Number(env.SHAPE_IA_TETO) > 0 ? Math.round(Number(env.SHAPE_IA_TETO)) : undefined }
+      : null,
+    bandecoUrl: /^https:\/\/[\w.-]+(\/[\w./-]*)?$/.test(env.SHAPE_BANDECO_URL ?? '') ? env.SHAPE_BANDECO_URL.replace(/\/+$/, '') : null,
     ofensiva: null,
   };
 }
