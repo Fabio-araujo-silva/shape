@@ -167,6 +167,23 @@ test('energia: a pessoa pode fixar os próprios valores de passo, andar e dia a 
   assert.equal(g.diaADia, 0);
 });
 
+test('energia: passos dados dentro de um treino registrado não contam duas vezes', () => {
+  // 10 mil passos no relógio; 6.846 deles foram a caminhada de 5 km que virou treino (213 kcal)
+  const sem = gastoDoDia({ corpo: HOMEM, atividade: { passos: 10000 } });
+  const com = gastoDoDia({ corpo: HOMEM, atividade: { passos: 10000, treinos: [{ kcal: 213, passos: 6846 }] } });
+  assert.equal(sem.passos, 310);
+  assert.equal(sem.passosDescontados, 0);
+  assert.equal(com.passosDescontados, 6846);
+  assert.equal(com.passos, 98); // os 3.154 passos fora do treino
+  assert.equal(com.treino, 213);
+  perto(com.exercicio, sem.exercicio, 2); // andar o mesmo tanto gasta o mesmo, registrado ou não
+  // o desconto nunca passa dos passos do dia (relógio esquecido em casa)
+  const esquecido = gastoDoDia({ corpo: HOMEM, atividade: { passos: 2000, treinos: [{ kcal: 213, passos: 6846 }] } });
+  assert.equal(esquecido.passos, 0);
+  assert.equal(esquecido.passosDescontados, 2000);
+  assert.equal(esquecido.exercicio, 213);
+});
+
 // ---------- metas ----------
 
 test('metas: sugestão pra quem quer perder 500 g por semana', () => {
