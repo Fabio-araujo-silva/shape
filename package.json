@@ -9,9 +9,14 @@
   },
   "license": "MIT",
   "dependencies": {
+    "pg": "^8.23.1",
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "esbuild": "^0.28.2"
+  },
+  "scripts": {
+    "test": "node --test testes/"
   }
 }
