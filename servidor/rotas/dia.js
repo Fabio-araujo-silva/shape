@@ -4,7 +4,7 @@
 import { intervalo } from '../../nucleo/datas.js';
 import { limparLancamento, mudarQuantidade, resumoDoDia, temRegistro } from '../../nucleo/diario.js';
 import { refeicoesDe } from '../../nucleo/metas.js';
-import { gastoPorTempo, INTENSIDADES, MODELOS, montarTreino } from '../../nucleo/treino.js';
+import { gastoPorTempo, INTENSIDADES, MAX_KCAL_DO_TREINO, MODELOS, montarTreino, passosPorTempo } from '../../nucleo/treino.js';
 import { gerarId } from '../cripto.js';
 import { Falha } from '../roteador.js';
 import { aposMudar, conferirDia, corpoNoDia, estadoDoDia, lerMedidas, lerPerfil, mudarDia, validar } from './comum.js';
@@ -149,7 +149,7 @@ export function rotasDoDia(r) {
     const b = c.corpo;
     const corpo = corpoNoDia(perfil, await lerMedidas(c.repo, c.pessoa), dia);
     if (!corpo) throw new Falha(400, 'Registre seu peso e sua altura pra calcular o gasto do treino.', { erro: 'sem-corpo' });
-    const pesoKg = corpo.pesoKg;
+    const { pesoKg, alturaCm, sexo } = corpo;
     const duracao = b.duracaoMin == null ? null : Number(b.duracaoMin);
     if (duracao != null && !(duracao >= 5 && duracao <= 600)) throw new Falha(400, 'Duração inválida.');
 
@@ -160,10 +160,13 @@ export function rotasDoDia(r) {
       if (!nome || !(minutos >= 1 && minutos <= 600)) throw new Falha(400, 'Diga o nome e os minutos da atividade.');
       const intensidade = INTENSIDADES.some((i) => i.id === b.manual.intensidade) ? b.manual.intensidade : 'moderada';
       treino = { nome, origem: 'manual', kcal: gastoPorTempo({ pesoKg, minutos, intensidade }), duracaoMin: Math.round(minutos), duracaoEstimada: false, series: 0, intensidade, volume: {}, exercicios: [] };
+      // caminhada, corrida e jogo: os passos dessa atividade já estão na contagem do relógio
+      const passos = passosPorTempo({ nome, minutos });
+      if (passos > 0) treino.passos = passos;
     } else if (b.modeloId) {
       const modelo = MODELOS.find((m) => m.id === b.modeloId);
       if (!modelo) throw new Falha(404, 'Modelo de treino desconhecido.');
-      treino = montarTreino({ nome: modelo.nome, origem: 'modelo', exercicios: modelo.exercicios, pesoKg, duracaoMin: duracao, extra: { modeloId: modelo.id } });
+      treino = montarTreino({ nome: modelo.nome, origem: 'modelo', exercicios: modelo.exercicios, pesoKg, alturaCm, sexo, duracaoMin: duracao, extra: { modeloId: modelo.id } });
     } else if (b.hevy) {
       const hevy = await c.repo.ler(c.pessoa.id, 'hevy', '');
       const feito = b.hevy.treinoId ? hevy?.treinos?.find((t) => t.id === String(b.hevy.treinoId)) : null;
@@ -175,6 +178,8 @@ export function rotasDoDia(r) {
         origem: 'hevy',
         exercicios: fonte.exercicios,
         pesoKg,
+        alturaCm,
+        sexo,
         duracaoMin: duracao ?? (feito ? feito.duracaoMin : null),
         extra: feito ? { hevyTreinoId: feito.id, inicio: feito.inicio ?? null } : { hevyRotinaId: rotina.id },
       });
@@ -195,7 +200,7 @@ export function rotasDoDia(r) {
   r.em('PATCH /dia/:dia/treinos/:id', async (c) => {
     const { perfil, dia } = await ctxDoDia(c);
     const kcal = Number(c.corpo.kcal);
-    if (!(kcal >= 0 && kcal <= 5000)) throw new Falha(400, 'Gasto inválido.');
+    if (!(kcal >= 0 && kcal <= MAX_KCAL_DO_TREINO)) throw new Falha(400, 'Gasto inválido.');
     const { doc } = await mudarDia({ ...c, dia }, (d) => {
       const t = d.treinos.find((x) => x.id === c.params.id);
       if (!t) throw new Falha(404, 'Esse treino não existe mais.');
