@@ -175,22 +175,34 @@ export function criarRepoPg(conexao) {
 }
 
 /** Conexão de produção, sobre um Pool do `pg`. */
+// conexão que cai no meio de um pedido: o erro já chega pela query; o 'error' solto não pode derrubar o processo
+const calar = () => {};
+
 export function conexaoPg(pool) {
   return {
     consulta: (sql, params) => pool.query(sql, params),
     async executar(sql) {
       const c = await pool.connect();
+      c.on('error', calar);
       try {
-        // uma função fria por vez cria as tabelas (várias sobem juntas depois de um deploy)
-        await c.query('SELECT pg_advisory_lock(4343)');
+        // uma função fria por vez cria as tabelas (várias sobem juntas depois de um deploy).
+        // Trava de transação, e não de sessão: funciona também atrás do pooler do Neon.
+        await c.query('BEGIN');
+        await c.query(`SET LOCAL lock_timeout = '15s'`);
+        await c.query('SELECT pg_advisory_xact_lock(4343)');
         await c.query(sql);
+        await c.query('COMMIT');
+      } catch (erro) {
+        await c.query('ROLLBACK').catch(() => {});
+        throw erro;
       } finally {
-        await c.query('SELECT pg_advisory_unlock(4343)').catch(() => {});
+        c.off('error', calar);
         c.release();
       }
     },
     async transacao(fn) {
       const c = await pool.connect();
+      c.on('error', calar);
       try {
         await c.query('BEGIN');
         const r = await fn({ consulta: (sql, params) => c.query(sql, params) });
@@ -200,6 +212,7 @@ export function conexaoPg(pool) {
         await c.query('ROLLBACK').catch(() => {});
         throw erro;
       } finally {
+        c.off('error', calar);
         c.release();
       }
     },
