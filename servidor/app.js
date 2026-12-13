@@ -5,6 +5,7 @@ import { rotasDaBiblioteca } from './rotas/biblioteca.js';
 import { rotasDeConta } from './rotas/conta.js';
 import { rotasDoDia } from './rotas/dia.js';
 import { rotasDoHevy } from './rotas/hevy.js';
+import { rotasDeIa } from './rotas/ia.js';
 import { rotasDeIntegracao } from './rotas/integracao.js';
 import { rotasDoOff } from './rotas/off.js';
 import { rotasDoPerfil } from './rotas/perfil.js';
@@ -24,6 +25,7 @@ export function criarApp({ repo, admins = lerAdmins(ADMINS_PADRAO), servicos = {
   rotasDeIntegracao(r);
   rotasDoHevy(r);
   rotasDoOff(r);
+  rotasDeIa(r);
 
   return {
     repo,
