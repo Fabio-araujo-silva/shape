@@ -306,15 +306,43 @@ test('diário: resumo do dia — restante, saldo e metas batidas', () => {
   perto(r.gorduraG, (r.saldo / 7700) * 1000, 1);
   assert.deepEqual(r.batidas, { kcal: true, proteina: true, agua: true, passos: true, treino: true });
 
-  // somando o exercício de volta, sobra mais pra comer
+  assert.equal(r.exercicioSomado, 0);
+
+  // Somando o exercício: a meta de calorias já conta com os 12 mil passos da meta
+  // (373 kcal), então só o treino de 280 entra a mais.
   const somando = resumoDoDia({ doc, perfil: { ...perfil, somarExercicio: true }, corpo: HOMEM });
-  assert.equal(somando.restante, 100 + r.exercicio);
+  assert.equal(somando.exercicio, 373 + 280);
+  assert.equal(somando.exercicioNaMeta, 373);
+  assert.equal(somando.exercicioSomado, 280);
+  assert.equal(somando.restante, 100 + 280);
 
   // sem peso cadastrado ainda: não inventa gasto
   const semCorpo = resumoDoDia({ doc, perfil, corpo: null });
   assert.equal(semCorpo.gasto, null);
   assert.equal(semCorpo.saldo, null);
   assert.equal(semCorpo.exercicio, 280);
+});
+
+test('diário: somar o exercício à meta só soma o que passa da meta de passos', () => {
+  const perfil = { somarExercicio: true, metas: { kcal: 2100, passos: 10000 } };
+  const dia = (doc, p = perfil) => {
+    const r = resumoDoDia({ doc: { lancamentos: [], treinos: [], ...doc }, perfil: p, corpo: HOMEM });
+    return [r.exercicio, r.exercicioSomado, r.disponivel];
+  };
+  // bateu a meta de passos e mais nada: a meta já previa isso
+  assert.deepEqual(dia({ passos: 10000 }), [310, 0, 2100]);
+  // 2 mil passos além da meta: só eles somam (373 − 310)
+  assert.deepEqual(dia({ passos: 12000 }), [373, 63, 2163]);
+  // andou metade da meta e treinou 300: o treino cobre o que faltou de passos, o resto soma
+  assert.deepEqual(dia({ passos: 5000, treinos: [{ kcal: 300 }] }), [455, 145, 2245]);
+  // a caminhada registrada como treino é a mesma que bateu a meta de passos: não soma de novo
+  assert.deepEqual(dia({ passos: 10000, treinos: [{ kcal: 213, passos: 6846 }] }), [311, 1, 2101]);
+  // dia parado: nada a somar, e nada a tirar
+  assert.deepEqual(dia({ passos: 0 }), [0, 0, 2100]);
+  // sem meta de passos, todo o exercício soma
+  assert.deepEqual(dia({ passos: 10000 }, { somarExercicio: true, metas: { kcal: 2100, passos: 0 } }), [310, 310, 2410]);
+  // chave desligada: a meta é fixa
+  assert.deepEqual(dia({ passos: 12000, treinos: [{ kcal: 300 }] }, { metas: { kcal: 2100, passos: 10000 } }), [673, 0, 2100]);
 });
 
 test('diário: dia vazio não bate meta de calorias e não conta como registrado', () => {

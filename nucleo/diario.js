@@ -150,6 +150,11 @@ export function temRegistro(doc) {
  *
  * `restante` segue a conta de contador de calorias: meta − alimentos (+ exercício,
  * se a pessoa escolheu somar). `saldo` é o que interessa pro peso: comido − gasto.
+ *
+ * A meta de calorias já conta com a meta de passos (é assim que a sugestão é
+ * feita: o gasto de um dia andando a meta, mais ou menos o ritmo). Por isso, com
+ * a chave ligada, só soma o exercício que PASSAR do que esses passos valem — senão
+ * quem bate a meta de passos ganharia as mesmas calorias duas vezes.
  */
 export function resumoDoDia({ doc, perfil, corpo }) {
   const d = doc ?? diaVazio();
@@ -158,15 +163,21 @@ export function resumoDoDia({ doc, perfil, corpo }) {
   const gasto = corpo ? gastoDoDia({ corpo, perfil, atividade: d, consumido }) : null;
   const exercicio = gasto?.exercicio ?? Math.round((d.treinos ?? []).reduce((s, t) => s + (Number(t.kcal) || 0), 0));
   const soma = perfil?.somarExercicio === true;
+  const naMeta = soma && gasto && metas.passos > 0 ? Math.round(metas.passos * gasto.porPasso) : 0;
+  const somado = soma ? Math.max(0, exercicio - naMeta) : 0;
   const metaKcal = metas.kcal ?? null;
-  const disponivel = metaKcal == null ? null : metaKcal + (soma ? exercicio : 0);
+  const disponivel = metaKcal == null ? null : metaKcal + somado;
   const saldo = gasto ? consumido.kcal - gasto.total : null;
 
   return {
     consumido,
     metas,
+    /** tudo que a pessoa fez no dia: passos, andares e treinos */
     exercicio,
     somaExercicio: soma,
+    /** com a chave ligada: o que a meta de passos já previa, e o que entrou a mais na conta */
+    exercicioNaMeta: naMeta,
+    exercicioSomado: somado,
     disponivel,
     restante: disponivel == null ? null : disponivel - consumido.kcal,
     macrosRestantes: {
