@@ -48,9 +48,9 @@ test('totais do dia: o que a Ofensiva recebe', async () => {
   await ok('POST', `/dia/${DIA}/agua`, { ml: 950 });
   await ok('PUT', `/dia/${DIA}/atividade`, { passos: 12480, andares: 14 });
   const estado = await ok('POST', `/dia/${DIA}/treinos`, { manual: { nome: 'Push 1', minutos: 60, intensidade: 'moderada' } });
-  assert.deepEqual(totaisDoDia(estado), { kcal: 192, ml: 950, passos: 12480, andares: 14, treino: { feito: true, nomes: ['Push 1'] } });
+  assert.deepEqual(totaisDoDia(estado), { kcal: 192, macros: { p: 4, c: 42, g: 0 }, gasto: 2201, meta: 1900, ml: 950, passos: 12480, andares: 14, treino: { feito: true, nomes: ['Push 1'] } });
   // dia que nunca teve nada: tudo zero, sem treino
-  assert.deepEqual(totaisDoDia(await ok('GET', '/dia/2026-12-01')), { kcal: 0, ml: 0, passos: 0, andares: 0, treino: { feito: false, nomes: [] } });
+  assert.deepEqual(totaisDoDia(await ok('GET', '/dia/2026-12-01')), { kcal: 0, macros: { p: 0, c: 0, g: 0 }, gasto: 1572, meta: 1900, ml: 0, passos: 0, andares: 0, treino: { feito: false, nomes: [] } });
 });
 
 test('cada mudança do dia manda os totais, com o e-mail da pessoa', async () => {
@@ -61,7 +61,7 @@ test('cada mudança do dia manda os totais, com o e-mail da pessoa', async () =>
   await ok('POST', `/dia/${DIA}/lancamentos`, ARROZ);
   assert.equal(o.recebidos.length, 3);
   assert.deepEqual(o.recebidos.map((r) => r.ml), [950, 1900, 1900]);
-  assert.deepEqual(o.recebidos.at(-1), { email: EU.email, dia: DIA, kcal: 192, ml: 1900, passos: 0, andares: 0, treino: { feito: false, nomes: [] } });
+  assert.deepEqual(o.recebidos.at(-1), { email: EU.email, dia: DIA, kcal: 192, macros: { p: 4, c: 42, g: 0 }, gasto: 1590, meta: 1900, ml: 1900, passos: 0, andares: 0, treino: { feito: false, nomes: [] } });
   // desfazer também vai (é assim que a Ofensiva corrige pra menos)
   await ok('POST', `/dia/${DIA}/agua`, { ml: -950 });
   assert.equal(o.recebidos.at(-1).ml, 950);
@@ -137,7 +137,7 @@ test('cliente: fala com a rota certa, com o segredo, e avisa quando a Ofensiva r
   assert.equal(pedidos[0].url, 'https://habitos.exemplo.com/api/integracao/shape');
   assert.equal(pedidos[0].method, 'POST');
   assert.equal(pedidos[0].headers.authorization, 'Bearer segredo-de-teste');
-  assert.deepEqual(pedidos[0].body, { email: EU.email, dia: DIA, em: Date.parse('2026-12-12T15:00:00.000Z'), kcal: 192, ml: 950, passos: 0, andares: 0, treino: { feito: false, nomes: [] } });
+  assert.deepEqual(pedidos[0].body, { email: EU.email, dia: DIA, em: Date.parse('2026-12-12T15:00:00.000Z'), kcal: 192, macros: { p: 0, c: 0, g: 0 }, gasto: null, meta: null, ml: 950, passos: 0, andares: 0, treino: { feito: false, nomes: [] } });
 
   resposta = { ok: false, status: 404, json: async () => ({ erro: 'sem-conta' }) };
   await assert.rejects(cliente.enviar(EU, estado), (e) => e.status === 404 && e.erro === 'sem-conta');
