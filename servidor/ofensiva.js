@@ -11,8 +11,14 @@ const PRAZO_MS = 8000;
 export function totaisDoDia(estado) {
   const doc = estado.doc ?? {};
   const treinos = Array.isArray(doc.treinos) ? doc.treinos : [];
+  const r = estado.resumo ?? {};
+  const consumido = r.consumido ?? {};
   return {
-    kcal: Math.round(estado.resumo?.consumido?.kcal ?? 0),
+    kcal: Math.round(consumido.kcal ?? 0),
+    // a aba Dieta da Ofensiva mostra o dia inteiro: macros, quanto o corpo gastou e a meta do dia
+    macros: { p: Math.round(consumido.p ?? 0), c: Math.round(consumido.c ?? 0), g: Math.round(consumido.g ?? 0) },
+    gasto: r.gasto?.total != null ? Math.round(r.gasto.total) : null,
+    meta: r.disponivel != null ? Math.round(r.disponivel) : null,
     ml: Math.round(doc.aguaMl || 0),
     passos: Math.round(doc.passos || 0),
     andares: Math.round(doc.andares || 0),
